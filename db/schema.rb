@@ -1,0 +1,126 @@
+# This file is auto-generated from the current state of the database. Instead
+# of editing this file, please use the migrations feature of Active Record to
+# incrementally modify your database, and then regenerate this schema definition.
+#
+# This file is the source Rails uses to define your schema when running `bin/rails
+# db:schema:load`. When creating a new database, `bin/rails db:schema:load` tends to
+# be faster and is potentially less error prone than running all of your
+# migrations from scratch. Old migrations may fail to apply correctly if those
+# migrations use external dependencies or application code.
+#
+# It's strongly recommended that you check this file into your version control system.
+
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_053946) do
+  # These are extensions that must be enabled in order to support this database
+  enable_extension "pg_catalog.plpgsql"
+
+  create_table "employees", force: :cascade do |t|
+    t.string "first_name", null: false
+    t.string "last_name", null: false
+    t.string "nrc", null: false
+    t.string "tpin"
+    t.string "napsa_number"
+    t.string "nhima_number"
+    t.decimal "basic_salary", precision: 12, scale: 2, null: false
+    t.decimal "housing_allowance", precision: 12, scale: 2, default: "0.0", null: false
+    t.decimal "transport_allowance", precision: 12, scale: 2, default: "0.0", null: false
+    t.decimal "other_allowances", precision: 12, scale: 2, default: "0.0", null: false
+    t.decimal "overtime", precision: 12, scale: 2, default: "0.0", null: false
+    t.decimal "bonus", precision: 12, scale: 2, default: "0.0", null: false
+    t.boolean "disabled", default: false, null: false
+    t.string "status", default: "active", null: false
+    t.date "hire_date", null: false
+    t.date "termination_date"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["napsa_number"], name: "index_employees_on_napsa_number"
+    t.index ["nrc"], name: "index_employees_on_nrc", unique: true
+    t.index ["status"], name: "index_employees_on_status"
+    t.index ["tpin"], name: "index_employees_on_tpin"
+  end
+
+  create_table "paye_bands", force: :cascade do |t|
+    t.integer "band_order", null: false
+    t.decimal "lower_bound", precision: 12, scale: 2, null: false
+    t.decimal "upper_bound", precision: 12, scale: 2
+    t.decimal "rate", precision: 6, scale: 5, null: false
+    t.date "effective_from", null: false
+    t.date "effective_to"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["band_order", "effective_from"], name: "index_paye_bands_on_band_order_and_effective_from", unique: true
+  end
+
+  create_table "payroll_runs", force: :cascade do |t|
+    t.integer "period_year", null: false
+    t.integer "period_month", null: false
+    t.string "status", default: "draft", null: false
+    t.datetime "processed_at"
+    t.datetime "locked_at"
+    t.decimal "total_gross", precision: 15, scale: 2, default: "0.0"
+    t.decimal "total_napsa_employee", precision: 15, scale: 2, default: "0.0"
+    t.decimal "total_napsa_employer", precision: 15, scale: 2, default: "0.0"
+    t.decimal "total_paye", precision: 15, scale: 2, default: "0.0"
+    t.decimal "total_nhima_employee", precision: 15, scale: 2, default: "0.0"
+    t.decimal "total_nhima_employer", precision: 15, scale: 2, default: "0.0"
+    t.decimal "total_sdl_employer", precision: 15, scale: 2, default: "0.0"
+    t.decimal "total_net", precision: 15, scale: 2, default: "0.0"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["period_year", "period_month"], name: "index_payroll_runs_on_period_year_and_period_month", unique: true
+    t.index ["status"], name: "index_payroll_runs_on_status"
+  end
+
+  create_table "payslips", force: :cascade do |t|
+    t.bigint "payroll_run_id", null: false
+    t.bigint "employee_id", null: false
+    t.string "employee_name", null: false
+    t.string "status", default: "calculated", null: false
+    t.decimal "gross_pay", precision: 12, scale: 2, null: false
+    t.decimal "basic_salary", precision: 12, scale: 2, null: false
+    t.decimal "napsa_insurable_earnings", precision: 12, scale: 2, null: false
+    t.decimal "napsa_employee", precision: 12, scale: 2, null: false
+    t.decimal "napsa_employer", precision: 12, scale: 2, null: false
+    t.decimal "chargeable_income", precision: 12, scale: 2, null: false
+    t.decimal "paye", precision: 12, scale: 2, null: false
+    t.decimal "nhima_employee", precision: 12, scale: 2, null: false
+    t.decimal "nhima_employer", precision: 12, scale: 2, null: false
+    t.decimal "sdl_employer", precision: 12, scale: 2, null: false
+    t.decimal "net_pay", precision: 12, scale: 2, null: false
+    t.jsonb "trace", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["employee_id"], name: "index_payslips_on_employee_id"
+    t.index ["payroll_run_id", "employee_id"], name: "index_payslips_on_payroll_run_id_and_employee_id", unique: true
+    t.index ["payroll_run_id"], name: "index_payslips_on_payroll_run_id"
+    t.index ["status"], name: "index_payslips_on_status"
+  end
+
+  create_table "statutory_parameters", force: :cascade do |t|
+    t.string "code", null: false
+    t.decimal "value", precision: 12, scale: 6, null: false
+    t.date "effective_from", null: false
+    t.date "effective_to"
+    t.string "description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code", "effective_from"], name: "index_statutory_parameters_on_code_and_effective_from", unique: true
+  end
+
+  create_table "tenants", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "subdomain", null: false
+    t.string "tpin"
+    t.string "napsa_employer_no"
+    t.string "nhima_employer_no"
+    t.string "status", default: "pending", null: false
+    t.datetime "provisioned_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["subdomain"], name: "index_tenants_on_subdomain", unique: true
+    t.index ["tpin"], name: "index_tenants_on_tpin"
+  end
+
+  add_foreign_key "payslips", "employees"
+  add_foreign_key "payslips", "payroll_runs"
+end

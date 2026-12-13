@@ -1,0 +1,36 @@
+# Statutory parameters for Zambia, effective 2026-01-01.
+# Sources:
+#   - ZRA PAYE Calculator (bands)
+#   - NAPSA public notice (rate + ceiling)
+#   - NHIMA compliance notice (rate)
+#   - ZRA SDL guidance (rate)
+EFFECTIVE = Date.new(2026, 1, 1)
+
+[
+  { code: 'napsa_employee_rate', value: 0.05,   description: 'NAPSA employee contribution rate (5% of gross, capped at ceiling)' },
+  { code: 'napsa_employer_rate', value: 0.05,   description: 'NAPSA employer contribution rate (5% of gross, capped at ceiling)' },
+  { code: 'napsa_ceiling',       value: 37_236, description: 'NAPSA monthly insurable earnings ceiling (ZMW)' },
+  { code: 'nhima_employee_rate', value: 0.01,   description: 'NHIMA employee contribution rate (1% of basic salary)' },
+  { code: 'nhima_employer_rate', value: 0.01,   description: 'NHIMA employer contribution rate (1% of basic salary)' },
+  { code: 'sdl_rate',            value: 0.005,  description: 'Skills Development Levy rate (0.5% of gross)' }
+].each do |attrs|
+  StatutoryParameter.find_or_create_by!(code: attrs[:code], effective_from: EFFECTIVE) do |p|
+    p.value       = attrs[:value]
+    p.description = attrs[:description]
+  end
+end
+
+[
+  { band_order: 1, lower_bound: 0,         upper_bound: 5_100,  rate: 0.00 },
+  { band_order: 2, lower_bound: 5_100.01,  upper_bound: 7_100,  rate: 0.20 },
+  { band_order: 3, lower_bound: 7_100.01,  upper_bound: 9_200,  rate: 0.30 },
+  { band_order: 4, lower_bound: 9_200.01,  upper_bound: nil,    rate: 0.37 }
+].each do |attrs|
+  PayeBand.find_or_create_by!(band_order: attrs[:band_order], effective_from: EFFECTIVE) do |b|
+    b.lower_bound = attrs[:lower_bound]
+    b.upper_bound = attrs[:upper_bound]
+    b.rate        = attrs[:rate]
+  end
+end
+
+puts "Seeded statutory parameters and PAYE bands (effective #{EFFECTIVE})"
