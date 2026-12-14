@@ -77,7 +77,8 @@ class PayrollRunJobTest < ActiveSupport::TestCase
         first_name: "Chanda", last_name: "Mwape", nrc: "A1",
         tpin: "T1", napsa_number: "N1", nhima_number: "H1",
         basic_salary: 12_000, housing_allowance: 3_000,
-        hire_date: Date.new(2024, 1, 15)
+        hire_date: Date.new(2024, 1, 15),
+        date_of_birth: Date.new(1990, 1, 1) # <--- Added
       )
       run = PayrollRun.create!(period_year: 2026, period_month: 1)
       run_id = run.id
@@ -110,7 +111,8 @@ class PayrollRunJobTest < ActiveSupport::TestCase
       Employee.create!(
         first_name: "Alice", last_name: "A", nrc: "A2",
         tpin: "T-A2", napsa_number: "N-A2", nhima_number: "H-A2",
-        basic_salary: 10_000, hire_date: Date.new(2024, 1, 1)
+        basic_salary: 10_000, hire_date: Date.new(2024, 1, 1),
+        date_of_birth: Date.new(1990, 1, 1) # <--- Added
       )
       run_a_id = PayrollRun.create!(period_year: 2026, period_month: 2).id
     end
@@ -119,7 +121,8 @@ class PayrollRunJobTest < ActiveSupport::TestCase
       Employee.create!(
         first_name: "Bob", last_name: "B", nrc: "B2",
         tpin: "T-B2", napsa_number: "N-B2", nhima_number: "H-B2",
-        basic_salary: 8_000, hire_date: Date.new(2024, 1, 1)
+        basic_salary: 8_000, hire_date: Date.new(2024, 1, 1),
+        date_of_birth: Date.new(1990, 1, 1) # <--- Added
       )
       run_b_id = PayrollRun.create!(period_year: 2026, period_month: 2).id
     end
@@ -140,7 +143,8 @@ class PayrollRunJobTest < ActiveSupport::TestCase
       Employee.create!(
         first_name: "C", last_name: "C", nrc: "A3",
         tpin: "T3", napsa_number: "N3", nhima_number: "H3",
-        basic_salary: 10_000, hire_date: Date.new(2024, 1, 1)
+        basic_salary: 10_000, hire_date: Date.new(2024, 1, 1),
+        date_of_birth: Date.new(1990, 1, 1) # <--- Added
       )
       run_id = PayrollRun.create!(period_year: 2026, period_month: 3).id
     end
@@ -167,12 +171,14 @@ class PayrollRunJobTest < ActiveSupport::TestCase
       Employee.create!(
         first_name: "Good", last_name: "G", nrc: "A4",
         tpin: "T4", napsa_number: "N4", nhima_number: "H4",
-        basic_salary: 10_000, hire_date: Date.new(2024, 1, 1)
+        basic_salary: 10_000, hire_date: Date.new(2024, 1, 1),
+        date_of_birth: Date.new(1990, 1, 1) # <--- Added
       )
       bad = Employee.create!(
         first_name: "Bad", last_name: "B", nrc: "A5",
         tpin: "T5", napsa_number: "N5", nhima_number: "H5",
-        basic_salary: 10_000, hire_date: Date.new(2024, 1, 1)
+        basic_salary: 10_000, hire_date: Date.new(2024, 1, 1),
+        date_of_birth: Date.new(1990, 1, 1) # <--- Added
       )
       bad_id = bad.id
       run_id = PayrollRun.create!(period_year: 2026, period_month: 4).id

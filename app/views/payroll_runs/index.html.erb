@@ -1,0 +1,56 @@
+<div class="max-w-6xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Payroll Runs</h1>
+      <p class="text-sm text-gray-500">
+        Tenant: <%= @tenant.name %> (TPIN: <%= @tenant.tpin %>) |
+        Ready Employees: <strong><%= @employees_count %></strong>
+      </p>
+    </div>
+  </div>
+
+  <div class="bg-white p-4 rounded-lg shadow border border-gray-200 mb-6">
+    <%= form_with(model: PayrollRun.new, url: payroll_runs_path, local: true, class: "flex items-end space-x-4") do |f| %>
+      <div>
+        <%= f.label :period_year, "Year", class: "block text-xs font-medium text-gray-700" %>
+        <%= f.number_field :period_year, value: Date.current.year, class: "mt-1 rounded border border-gray-300 px-2 py-1 text-sm" %>
+      </div>
+      <div>
+        <%= f.label :period_month, "Month", class: "block text-xs font-medium text-gray-700" %>
+        <%= f.select :period_month, (1..12).map { |m| [Date::MONTHNAMES[m], m] }, { selected: Date.current.month }, class: "mt-1 rounded border border-gray-300 px-2 py-1 text-sm" %>
+      </div>
+      <div>
+        <%= f.submit "Start Payroll Run", class: "bg-indigo-600 text-white px-4 py-2 rounded shadow text-sm font-medium hover:bg-indigo-700 cursor-pointer" %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="bg-white shadow overflow-hidden sm:rounded-md border border-gray-200">
+    <ul role="list" class="divide-y divide-gray-200">
+      <% @payroll_runs.each do |run| %>
+        <li>
+          <div class="px-4 py-4 flex items-center justify-between sm:px-6">
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium text-indigo-600 truncate">
+                Period: <%= run.period_year %> / <%= run.period_month.to_s.rjust(2, '0') %>
+              </p>
+              <p class="mt-1 text-sm text-gray-500">
+                Status: <span class="font-semibold uppercase"><%= run.status %></span> |
+                Total Net: ZMW <%= number_to_currency(run.total_net, unit: "") %>
+              </p>
+            </div>
+            <div>
+              <%= link_to "View Payslips", payroll_run_path(run), class: "inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700" %>
+            </div>
+          </div>
+        </li>
+      <% end %>
+
+      <% if @payroll_runs.empty? %>
+        <li class="px-4 py-8 text-center text-gray-500">
+          No payroll runs found. Use the form above to start one.
+        </li>
+      <% end %>
+    </ul>
+  </div>
+</div>

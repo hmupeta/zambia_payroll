@@ -27,7 +27,8 @@ class Payroll::PersistenceTest < ActiveSupport::TestCase
       first_name: "Chanda", last_name: "Mwape",
       nrc: "111111/11/1", tpin: "T1", napsa_number: "N1", nhima_number: "H1",
       basic_salary: 12_000, housing_allowance: 3_000,
-      hire_date: Date.new(2024, 1, 15)
+      hire_date: Date.new(2024, 1, 15),
+      date_of_birth: Date.new(1990, 1, 1) # <--- Added
     )
     run = PayrollRun.create!(period_year: 2026, period_month: 1)
 
@@ -50,7 +51,8 @@ class Payroll::PersistenceTest < ActiveSupport::TestCase
     employee = Employee.create!(
       first_name: "Chanda", last_name: "Mwape",
       nrc: "222222/22/2", tpin: "T2", napsa_number: "N2", nhima_number: "H2",
-      basic_salary: 10_000, hire_date: Date.new(2024, 1, 15)
+      basic_salary: 10_000, hire_date: Date.new(2024, 1, 15),
+      date_of_birth: Date.new(1990, 1, 1) # <--- Added
     )
     run = PayrollRun.create!(period_year: 2026, period_month: 2)
 
@@ -66,7 +68,8 @@ class Payroll::PersistenceTest < ActiveSupport::TestCase
     employee = Employee.create!(
       first_name: "A", last_name: "B", nrc: "333333/33/3",
       tpin: "T3", napsa_number: "N3", nhima_number: "H3",
-      basic_salary: 5_000, hire_date: Date.new(2024, 1, 1)
+      basic_salary: 5_000, hire_date: Date.new(2024, 1, 1),
+      date_of_birth: Date.new(1990, 1, 1) # <--- Added
     )
     run = PayrollRun.create!(period_year: 2026, period_month: 3)
 
@@ -83,7 +86,8 @@ class Payroll::PersistenceTest < ActiveSupport::TestCase
       first_name: "A", last_name: "B", nrc: "444444/44/4",
       tpin: "T4", napsa_number: "N4", nhima_number: "H4",
       basic_salary: 12_000, housing_allowance: 3_000,
-      hire_date: Date.new(2024, 1, 1)
+      hire_date: Date.new(2024, 1, 1),
+      date_of_birth: Date.new(1990, 1, 1) # <--- Added
     )
     run = PayrollRun.create!(period_year: 2026, period_month: 4)
 
@@ -100,7 +104,8 @@ class Payroll::PersistenceTest < ActiveSupport::TestCase
     employee = Employee.create!(
       first_name: "A", last_name: "B", nrc: "555555/55/5",
       tpin: "T5", napsa_number: "N5", nhima_number: "H5",
-      basic_salary: 5_000, hire_date: Date.new(2024, 1, 1)
+      basic_salary: 5_000, hire_date: Date.new(2024, 1, 1),
+      date_of_birth: Date.new(1990, 1, 1) # <--- Added
     )
     run = PayrollRun.create!(period_year: 2026, period_month: 5)
 

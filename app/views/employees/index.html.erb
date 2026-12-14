@@ -1,0 +1,51 @@
+<div class="max-w-6xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Employees</h1>
+      <p class="text-sm text-gray-500">Ready for payroll: <%= Employee.ready_for_payroll.count %> / <%= @employees.count %></p>
+    </div>
+    <%= link_to "+ Onboard Employee", new_employee_path, class: "bg-indigo-600 text-white px-4 py-2 rounded shadow text-sm font-medium hover:bg-indigo-700" %>
+  </div>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Name</th>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">NRC / TPIN</th>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">NAPSA / NHIMA</th>
+          <th class="px-4 py-3 text-right font-medium text-gray-500">Basic Salary</th>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Status</th>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Payroll Ready?</th>
+          <th class="px-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        <% @employees.each do |emp| %>
+          <tr>
+            <td class="px-4 py-3 font-medium text-gray-900"><%= emp.full_name %></td>
+            <td class="px-4 py-3 text-gray-600"><%= emp.nrc %> / <%= emp.tpin.presence || "—" %></td>
+            <td class="px-4 py-3 text-gray-600"><%= emp.napsa_number.presence || "—" %> / <%= emp.nhima_number.presence || "—" %></td>
+            <td class="px-4 py-3 text-right text-gray-600">ZMW <%= number_to_currency(emp.basic_salary, unit: "") %></td>
+            <td class="px-4 py-3 uppercase text-xs font-semibold"><%= emp.status %></td>
+            <td class="px-4 py-3">
+              <% if emp.tpin.present? && emp.napsa_number.present? && emp.nhima_number.present? && emp.date_of_birth.present? %>
+                <span class="text-green-700 font-semibold">Yes</span>
+              <% else %>
+                <span class="text-red-600 font-semibold text-xs">Missing Statutory Data</span>
+              <% end %>
+            </td>
+            <td class="px-4 py-3 text-right space-x-2">
+              <%= link_to "Edit", edit_employee_path(emp), class: "text-indigo-600 hover:underline" %>
+            </td>
+          </tr>
+        <% end %>
+        <% if @employees.empty? %>
+          <tr>
+            <td colspan="7" class="px-4 py-8 text-center text-gray-500">No employees yet. Click "Onboard Employee" to add one.</td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

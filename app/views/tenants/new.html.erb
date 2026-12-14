@@ -1,0 +1,60 @@
+<div class="max-w-2xl mx-auto py-10 px-4">
+  <h1 class="text-2xl font-bold text-gray-800 mb-6">Onboard New Company</h1>
+
+  <%= form_with(model: @tenant, url: tenants_path, local: true, class: "space-y-6 bg-white p-6 rounded-lg shadow border border-gray-200") do |f| %>
+    <% if @tenant.errors.any? %>
+      <div class="bg-red-50 border border-red-400 text-red-800 p-4 rounded text-sm">
+        <ul class="list-disc ml-5">
+          <% @tenant.errors.full_messages.each do |msg| %>
+            <li><%= msg %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <h2 class="font-semibold text-gray-700 border-b pb-2">1. Company & Statutory Identifiers</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+      <div>
+        <%= f.label :name, "Company Name", class: "block font-medium text-gray-700" %>
+        <%= f.text_field :name, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <div>
+        <%= f.label :subdomain, "Workspace Subdomain (lowercase, e.g. acme)", class: "block font-medium text-gray-700" %>
+        <%= f.text_field :subdomain, required: true, placeholder: "acme", class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <div>
+        <%= f.label :tpin, "Company TPIN (ZRA)", class: "block font-medium text-gray-700" %>
+        <%= f.text_field :tpin, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <div>
+        <%= f.label :napsa_employer_no, "NAPSA Employer No.", class: "block font-medium text-gray-700" %>
+        <%= f.text_field :napsa_employer_no, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <div>
+        <%= f.label :nhima_employer_no, "NHIMA Employer No.", class: "block font-medium text-gray-700" %>
+        <%= f.text_field :nhima_employer_no, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+    </div>
+
+    <h2 class="font-semibold text-gray-700 border-b pb-2 pt-2">2. First Admin User</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+      <div>
+        <label class="block font-medium text-gray-700">Full Name</label>
+        <input type="text" name="admin_name" required class="mt-1 w-full rounded border border-gray-300 px-3 py-2">
+      </div>
+      <div>
+        <label class="block font-medium text-gray-700">Admin Email</label>
+        <input type="email" name="admin_email" required class="mt-1 w-full rounded border border-gray-300 px-3 py-2">
+      </div>
+      <div>
+        <label class="block font-medium text-gray-700">Admin Password</label>
+        <input type="password" name="admin_password" required minlength="8" class="mt-1 w-full rounded border border-gray-300 px-3 py-2">
+      </div>
+    </div>
+
+    <div class="pt-2">
+      <%= f.submit "Provision Company Workspace", class: "bg-indigo-600 text-white px-6 py-2 rounded shadow font-medium hover:bg-indigo-700 cursor-pointer" %>
+      <%= link_to "Cancel", root_path, class: "ml-4 text-gray-600 hover:underline text-sm" %>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,61 @@
+<div class="max-w-6xl mx-auto py-8 px-4">
+  <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Payroll Run: <%= @payroll_run.period_year %> / <%= @payroll_run.period_month.to_s.rjust(2, '0') %></h1>
+      <p class="text-sm text-gray-500">Status: <span class="uppercase font-semibold"><%= @payroll_run.status %></span></p>
+    </div>
+    
+    <div class="flex flex-wrap items-center gap-2">
+      <%= link_to "Download ZRA PAYE", export_zra_payroll_run_path(@payroll_run), class: "bg-green-600 text-white px-3 py-2 rounded shadow hover:bg-green-700 text-xs font-medium" %>
+      <%= link_to "Download NAPSA", export_napsa_payroll_run_path(@payroll_run), class: "bg-blue-600 text-white px-3 py-2 rounded shadow hover:bg-blue-700 text-xs font-medium" %>
+      <%= link_to "Download NHIMA", export_nhima_payroll_run_path(@payroll_run), class: "bg-purple-600 text-white px-3 py-2 rounded shadow hover:bg-purple-700 text-xs font-medium" %>
+      <%= link_to "Download Bank File", export_bank_payroll_run_path(@payroll_run), class: "bg-amber-600 text-white px-3 py-2 rounded shadow hover:bg-amber-700 text-xs font-medium" %>
+      
+      <% unless @payroll_run.locked? %>
+        <%= button_to "Lock Run", lock_payroll_run_path(@payroll_run), method: :post, class: "bg-gray-800 text-white px-3 py-2 rounded shadow hover:bg-gray-900 text-xs font-medium" %>
+      <% else %>
+        <span class="text-xs bg-gray-200 text-gray-700 px-3 py-2 rounded font-semibold">LOCKED</span>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="bg-white shadow overflow-hidden sm:rounded-lg border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Gross Pay</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">NAPSA</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">PAYE</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">NHIMA</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Net Pay</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Payslip</th>
+        </tr>
+      </thead>
+      <tbody class="bg-white divide-y divide-gray-200">
+        <% @payslips.each do |payslip| %>
+          <tr>
+            <td class="px-4 py-3 font-medium text-gray-900"><%= payslip.employee_name %></td>
+            <td class="px-4 py-3 text-right text-gray-600"><%= number_to_currency(payslip.gross_pay, unit: "") %></td>
+            <td class="px-4 py-3 text-right text-gray-600"><%= number_to_currency(payslip.napsa_employee, unit: "") %></td>
+            <td class="px-4 py-3 text-right text-gray-600"><%= number_to_currency(payslip.paye, unit: "") %></td>
+            <td class="px-4 py-3 text-right text-gray-600"><%= number_to_currency(payslip.nhima_employee, unit: "") %></td>
+            <td class="px-4 py-3 text-right font-bold text-gray-900"><%= number_to_currency(payslip.net_pay, unit: "") %></td>
+            <td class="px-4 py-3 text-right">
+              <%= link_to "PDF", download_pdf_payslip_path(payslip), target: "_blank", class: "text-indigo-600 hover:underline font-medium" %>
+            </td>
+          </tr>
+        <% end %>
+        <% if @payslips.empty? %>
+          <tr>
+            <td colspan="7" class="px-4 py-8 text-center text-gray-500">No payslips generated for this run.</td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  
+  <div class="mt-6">
+    <%= link_to "← Back to Payroll Runs", payroll_runs_path, class: "text-indigo-600 hover:text-indigo-900 text-sm font-medium" %>
+  </div>
+</div>

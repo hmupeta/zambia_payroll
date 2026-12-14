@@ -1,0 +1,171 @@
+<%= form_with(model: @employee, class: "space-y-8") do |form| %>
+  <% input_class = "mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none sm:text-sm" %>
+
+  <% if @employee.errors.any? %>
+    <div class="bg-red-50 border border-red-400 text-red-800 p-4 rounded">
+      <h2 class="font-bold"><%= pluralize(@employee.errors.count, "error") %> prevented saving:</h2>
+      <ul class="list-disc ml-5 text-sm mt-1">
+        <% @employee.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+    <h2 class="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">1. Personal & Identity</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+      <div>
+        <%= form.label :first_name, class: "block font-medium text-gray-700" %>
+        <%= form.text_field :first_name, required: true, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :last_name, class: "block font-medium text-gray-700" %>
+        <%= form.text_field :last_name, required: true, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :initials, class: "block font-medium text-gray-700" %>
+        <%= form.text_field :initials, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :nrc, "NRC / Passport No.", class: "block font-medium text-gray-700" %>
+        <%= form.text_field :nrc, required: true, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :date_of_birth, class: "block font-medium text-gray-700" %>
+        <%= form.date_field :date_of_birth, required: true, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :gender, class: "block font-medium text-gray-700" %>
+        <%= form.select :gender, ["Male", "Female"], { include_blank: true }, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :nationality, class: "block font-medium text-gray-700" %>
+        <%= form.text_field :nationality, value: @employee.nationality || "Zambian", class: input_class %>
+      </div>
+      <div>
+        <%= form.label :marital_status, class: "block font-medium text-gray-700" %>
+        <%= form.select :marital_status, ["Single", "Married", "Divorced", "Widowed"], { include_blank: true }, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :passport_number, class: "block font-medium text-gray-700" %>
+        <%= form.text_field :passport_number, class: input_class %>
+      </div>
+      <div class="md:col-span-2">
+        <%= form.label :residential_address, class: "block font-medium text-gray-700" %>
+        <%= form.text_area :residential_address, rows: 2, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :postal_address, class: "block font-medium text-gray-700" %>
+        <%= form.text_area :postal_address, rows: 2, class: input_class %>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+    <h2 class="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">2. Employment & Contract</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+      <div>
+        <%= form.label :job_title, class: "block font-medium text-gray-700" %>
+        <%= form.text_field :job_title, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :nature_of_employment, class: "block font-medium text-gray-700" %>
+        <%= form.select :nature_of_employment, %w[permanent temporary casual contract], {}, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :status, class: "block font-medium text-gray-700" %>
+        <%= form.select :status, Employee::STATUSES, {}, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :hire_date, class: "block font-medium text-gray-700" %>
+        <%= form.date_field :hire_date, required: true, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :place_of_engagement, class: "block font-medium text-gray-700" %>
+        <%= form.text_field :place_of_engagement, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :working_hours, class: "block font-medium text-gray-700" %>
+        <%= form.text_field :working_hours, placeholder: "e.g. 08:00 - 17:00", class: input_class %>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+    <h2 class="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">3. Statutory Registrations & Bank</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+      <div>
+        <%= form.label :tpin, "Employee TPIN", class: "block font-medium text-gray-700" %>
+        <%= form.text_field :tpin, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :napsa_number, "NAPSA Number", class: "block font-medium text-gray-700" %>
+        <%= form.text_field :napsa_number, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :nhima_number, "NHIMA Number", class: "block font-medium text-gray-700" %>
+        <%= form.text_field :nhima_number, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :pension_number, class: "block font-medium text-gray-700" %>
+        <%= form.text_field :pension_number, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :bank_name, class: "block font-medium text-gray-700" %>
+        <%= form.select :bank_name, ["Zanaco", "Stanbic Bank", "Absa Bank", "First National Bank (FNB)", "First Capital Bank", "Indo Zambia Bank", "Access Bank", "Other"], { include_blank: true }, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :bank_branch, class: "block font-medium text-gray-700" %>
+        <%= form.text_field :bank_branch, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :bank_account_number, class: "block font-medium text-gray-700" %>
+        <%= form.text_field :bank_account_number, class: input_class %>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+    <h2 class="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">4. Salary & Allowances (ZMW)</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+      <% [:basic_salary, :housing_allowance, :transport_allowance, :other_allowances, :overtime, :bonus].each do |field| %>
+        <div>
+          <%= form.label field, field.to_s.humanize, class: "block font-medium text-gray-700" %>
+          <%= form.number_field field, step: "0.01", class: input_class %>
+        </div>
+      <% end %>
+      <div class="flex items-center mt-6">
+        <%= form.check_box :disabled, class: "rounded border-gray-300" %>
+        <%= form.label :disabled, "Registered Disability (K600 tax credit)", class: "ml-2 text-gray-700" %>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+    <h2 class="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">5. Next of Kin / Beneficiaries</h2>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
+      <div>
+        <%= form.label :next_of_kin_name, class: "block font-medium text-gray-700" %>
+        <%= form.text_field :next_of_kin_name, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :next_of_kin_relationship, class: "block font-medium text-gray-700" %>
+        <%= form.text_field :next_of_kin_relationship, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :next_of_kin_phone, class: "block font-medium text-gray-700" %>
+        <%= form.text_field :next_of_kin_phone, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :dependants_count, class: "block font-medium text-gray-700" %>
+        <%= form.number_field :dependants_count, min: 0, class: input_class %>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex items-center space-x-4">
+    <%= form.submit "Save Employee", class: "bg-indigo-600 text-white px-6 py-2 rounded shadow font-medium hover:bg-indigo-700 cursor-pointer" %>
+    <%= link_to "Cancel", employees_path, class: "text-gray-600 hover:underline" %>
+  </div>
+<% end %>

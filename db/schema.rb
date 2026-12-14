@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_053946) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_115505) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -33,6 +33,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_053946) do
     t.date "termination_date"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.date "date_of_birth"
+    t.string "initials"
+    t.string "gender"
+    t.string "nationality"
+    t.string "marital_status"
+    t.text "residential_address"
+    t.text "postal_address"
+    t.string "passport_number"
+    t.string "passport_country"
+    t.string "pension_number"
+    t.text "previous_employment_details"
+    t.string "job_title"
+    t.string "nature_of_employment", default: "permanent"
+    t.string "place_of_engagement"
+    t.string "working_hours"
+    t.string "bank_name"
+    t.string "bank_branch"
+    t.string "bank_account_number"
+    t.string "next_of_kin_name"
+    t.string "next_of_kin_relationship"
+    t.string "next_of_kin_phone"
+    t.integer "dependants_count", default: 0
     t.index ["napsa_number"], name: "index_employees_on_napsa_number"
     t.index ["nrc"], name: "index_employees_on_nrc", unique: true
     t.index ["status"], name: "index_employees_on_status"
@@ -121,6 +143,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_053946) do
     t.index ["tpin"], name: "index_tenants_on_tpin"
   end
 
+  create_table "users", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "email_address", null: false
+    t.string "password_digest", null: false
+    t.string "role", default: "admin", null: false
+    t.bigint "tenant_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_address"], name: "index_users_on_email_address", unique: true
+    t.index ["tenant_id"], name: "index_users_on_tenant_id"
+  end
+
   add_foreign_key "payslips", "employees"
   add_foreign_key "payslips", "payroll_runs"
+  add_foreign_key "users", "tenants"
 end

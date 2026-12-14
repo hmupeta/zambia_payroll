@@ -68,3 +68,10 @@ group :test do
 end
 
 gem "ros-apartment", "~> 4.0.0.alpha15", require: "apartment"
+
+gem "csv", "~> 3.3"
+
+gem "prawn", "~> 2.4"
+gem "prawn-table", "~> 0.2.2"
+
+gem "bcrypt", "~> 3.1"

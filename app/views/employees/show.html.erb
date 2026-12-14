@@ -1,0 +1,32 @@
+<div class="max-w-4xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800"><%= @employee.full_name %></h1>
+      <p class="text-sm text-gray-500"><%= @employee.job_title %> | Status: <span class="uppercase"><%= @employee.status %></span></p>
+    </div>
+    <%= link_to "Edit", edit_employee_path(@employee), class: "bg-indigo-600 text-white px-4 py-2 rounded text-sm font-medium" %>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+    <div class="bg-white p-6 rounded-lg shadow border border-gray-200 text-sm space-y-2">
+      <h2 class="font-semibold text-gray-800 border-b pb-2 mb-3">Statutory & Personal</h2>
+      <p><strong>NRC:</strong> <%= @employee.nrc %></p>
+      <p><strong>TPIN:</strong> <%= @employee.tpin %></p>
+      <p><strong>NAPSA No:</strong> <%= @employee.napsa_number %></p>
+      <p><strong>NHIMA No:</strong> <%= @employee.nhima_number %></p>
+      <p><strong>DOB:</strong> <%= @employee.formatted_dob %></p>
+      <p><strong>Hire Date:</strong> <%= @employee.hire_date %></p>
+    </div>
+
+    <div class="bg-white p-6 rounded-lg shadow border border-gray-200 text-sm space-y-2">
+      <h2 class="font-semibold text-gray-800 border-b pb-2 mb-3">Employment Code Act 2019 Preview</h2>
+      <p><strong>Months of Service:</strong> <%= @settlement.months_of_service %></p>
+      <p><strong>Completed Years:</strong> <%= @settlement.completed_years %></p>
+      <p><strong>Annual Leave Accrued (2 days/month):</strong> <%= @settlement.leave_accrued_days %> days</p>
+      <p><strong>Severance (25% of basic earned):</strong> ZMW <%= number_to_currency(@settlement.severance_25_percent, unit: "") %></p>
+      <p><strong>Medical Termination (3 months/yr):</strong> ZMW <%= number_to_currency(@settlement.medical_termination_payout, unit: "") %></p>
+    </div>
+  </div>
+
+  <%= link_to "← Back to Employees", employees_path, class: "text-indigo-600 hover:underline text-sm" %>
+</div>

@@ -28,7 +28,8 @@ class Payroll::EndToEndTest < ActiveSupport::TestCase
       nrc: "123456/78/9", tpin: "1000000000",
       napsa_number: "NAPSA-001", nhima_number: "NHIMA-001",
       basic_salary: 12_000, housing_allowance: 3_000,
-      hire_date: Date.new(2024, 1, 15)
+      hire_date: Date.new(2024, 1, 15),
+      date_of_birth: Date.new(1990, 1, 1) # <--- Added
     )
 
     result = Payroll::CalculateStatutoryDeductions.call(employee)
@@ -44,11 +45,13 @@ class Payroll::EndToEndTest < ActiveSupport::TestCase
     ready = Employee.create!(
       first_name: "A", last_name: "B", nrc: "111", tpin: "T1",
       napsa_number: "N1", nhima_number: "H1",
-      basic_salary: 5_000, hire_date: Date.new(2024, 1, 1)
+      basic_salary: 5_000, hire_date: Date.new(2024, 1, 1),
+      date_of_birth: Date.new(1990, 1, 1) # <--- Added
     )
     pending = Employee.create!(
       first_name: "C", last_name: "D", nrc: "222",
-      basic_salary: 5_000, hire_date: Date.new(2024, 1, 1)
+      basic_salary: 5_000, hire_date: Date.new(2024, 1, 1),
+      date_of_birth: Date.new(1990, 1, 1) # <--- Added
     )
 
     assert_includes Employee.ready_for_payroll, ready

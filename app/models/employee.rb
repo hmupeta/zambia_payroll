@@ -3,6 +3,7 @@ class Employee < ApplicationRecord
 
   STATUSES = %w[active terminated on_leave].freeze
 
+  # --- Original Validations ---
   validates :first_name, presence: true
   validates :last_name, presence: true
   validates :nrc, presence: true, uniqueness: true
@@ -10,11 +11,31 @@ class Employee < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :hire_date, presence: true
 
+  # --- Zambian Compliance Validations ---
+  validates :date_of_birth, presence: true
+  validates :gender, inclusion: { in: %w[Male Female] }, allow_blank: true
+  validates :nature_of_employment, inclusion: { in: %w[permanent temporary casual contract] }
+
+  # --- Scopes ---
   scope :active, -> { where(status: 'active') }
-  scope :ready_for_payroll, -> { active.where.not(tpin: nil).where.not(napsa_number: nil).where.not(nhima_number: nil) }
+  
+  # Updated to ensure DOB is present before attempting to generate statutory returns
+  scope :ready_for_payroll, -> { 
+    active.where.not(tpin: nil)
+          .where.not(napsa_number: nil)
+          .where.not(nhima_number: nil)
+          .where.not(date_of_birth: nil) 
+  }
+
+  # --- Methods ---
 
   def full_name
     "#{first_name} #{last_name}"
+  end
+
+  # Helper for NAPSA iCARE Export (DDMMYYYY)
+  def formatted_dob
+    date_of_birth&.strftime("%d%m%Y")
   end
 
   # Sum of all pay components. Consumed by Payroll::CalculateStatutoryDeductions.

@@ -1,0 +1,32 @@
+<div class="max-w-4xl mx-auto py-12 px-4">
+  <div class="text-center mb-10">
+    <h1 class="text-3xl font-bold text-gray-900">Zambia HR & Payroll SaaS</h1>
+    <p class="text-gray-600 mt-2">Multi-tenant payroll compliant with ZRA, NAPSA, and NHIMA.</p>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+    <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+      <h2 class="text-lg font-semibold mb-4">Existing Companies — Sign In</h2>
+      <% if @tenants.empty? %>
+        <p class="text-sm text-gray-500">No companies registered yet. Sign up on the right.</p>
+      <% else %>
+        <ul class="space-y-2 text-sm">
+          <% @tenants.each do |t| %>
+            <li class="flex justify-between items-center border-b pb-2">
+              <span class="font-medium"><%= t.name %></span>
+              <a href="http://<%= t.subdomain %>.lvh.me:3000/login" class="text-indigo-600 hover:underline font-medium">
+                Sign in →
+              </a>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </div>
+
+    <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+      <h2 class="text-lg font-semibold mb-4">Register Your Company</h2>
+      <%= link_to "+ Onboard New Company", new_tenant_path, class: "inline-block bg-indigo-600 text-white px-4 py-2 rounded shadow text-sm font-medium hover:bg-indigo-700" %>
+      <p class="text-xs text-gray-500 mt-3">Each company gets its own isolated PostgreSQL schema and admin login.</p>
+    </div>
+  </div>
+</div>
