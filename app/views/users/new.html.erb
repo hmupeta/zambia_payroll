@@ -1,0 +1,39 @@
+<div class="max-w-lg mx-auto py-10 px-4">
+  <h1 class="text-2xl font-bold text-gray-800 mb-6">Add Organization User</h1>
+
+  <%= form_with(model: @user, url: users_path, local: true, class: "bg-white p-6 rounded-lg shadow border border-gray-200 space-y-4 text-sm") do |f| %>
+    <% if @user.errors.any? %>
+      <div class="bg-red-50 border border-red-400 text-red-800 p-3 rounded">
+        <ul class="list-disc ml-5">
+          <% @user.errors.full_messages.each do |msg| %><li><%= msg %></li><% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <div>
+      <%= f.label :name, class: "block font-medium text-gray-700" %>
+      <%= f.text_field :name, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+    </div>
+    <div>
+      <%= f.label :email_address, class: "block font-medium text-gray-700" %>
+      <%= f.email_field :email_address, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+    </div>
+    <div>
+      <%= f.label :role, class: "block font-medium text-gray-700" %>
+      <%= f.select :role, User::ROLES.reject { |r| r == "system_admin" }, {}, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+    </div>
+    <div>
+      <%= f.label :password, class: "block font-medium text-gray-700" %>
+      <%= f.password_field :password, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+    </div>
+    <div>
+      <%= f.label :password_confirmation, class: "block font-medium text-gray-700" %>
+      <%= f.password_field :password_confirmation, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+    </div>
+
+    <div class="pt-2">
+      <%= f.submit "Create User", class: "bg-indigo-600 text-white px-5 py-2 rounded shadow font-medium hover:bg-indigo-700 cursor-pointer" %>
+      <%= link_to "Cancel", users_path, class: "ml-4 text-gray-600 hover:underline" %>
+    </div>
+  <% end %>
+</div>

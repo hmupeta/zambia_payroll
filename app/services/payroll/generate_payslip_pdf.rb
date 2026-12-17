@@ -1,87 +1,251 @@
 require "prawn"
 require "prawn/table"
+require "date"
 
 module Payroll
   class GeneratePayslipPdf
+    NAVY       = "1B2A41".freeze
+    HEADER_BG  = "E8EEF7".freeze
+    BORDER_CLR = "CBD5E1".freeze
+    TEXT_DARK  = "1E293B".freeze
+    TEXT_MUTED = "475569".freeze
+    NOTE_BG    = "FFF8E1".freeze
+    NOTE_BDR   = "F3E5AB".freeze
+    NOTE_TEXT  = "5C4B1B".freeze
+
     def self.call(payslip, tenant)
       new(payslip, tenant).call
     end
 
     def initialize(payslip, tenant)
-      @payslip = payslip
+      @payslip  = payslip
       @employee = payslip.employee
-      @tenant = tenant
+      @tenant   = tenant
+      @run      = payslip.payroll_run
+      @trace    = payslip.trace || {}
     end
 
     def call
-      Prawn::Document.new(page_size: "A4", margin: 40) do |pdf|
-        pdf.text @tenant.name, size: 18, style: :bold
-        pdf.text "TPIN: #{@tenant.tpin} | NAPSA: #{@tenant.napsa_employer_no} | NHIMA: #{@tenant.nhima_employer_no}", size: 9
+      Prawn::Document.new(page_size: "A4", margin: 44) do |pdf|
+        pdf.fill_color TEXT_DARK
+
+        # 1. Top tenant / statutory line
+        pdf.text top_header_line, size: 8.5, color: TEXT_MUTED
+        pdf.move_down 8
+
+        # 2. Title
+        pdf.text "PAYSLIP for #{period_title}", size: 16, style: :bold, color: NAVY
         pdf.move_down 10
-        pdf.text "PAYSLIP — #{@payslip.payroll_run.period_year}/#{@payslip.payroll_run.period_month.to_s.rjust(2, '0')}", size: 14, style: :bold
-        pdf.move_down 10
 
-        pdf.table([
-          ["Employee", @payslip.employee_name, "NRC", @employee.nrc],
-          ["TPIN", @employee.tpin.presence || "—", "NAPSA No", @employee.napsa_number.presence || "—"],
-          ["NHIMA No", @employee.nhima_number.presence || "—", "Job Title", @employee.job_title.presence || "—"]
-        ], width: pdf.bounds.width, cell_style: { size: 9, padding: 4 })
-
-        pdf.move_down 15
-
-        earnings_rows = [
-          ["Basic Salary", money(@payslip.basic_salary)],
-          ["Housing Allowance", money(@employee.housing_allowance)],
-          ["Transport Allowance", money(@employee.transport_allowance)],
-          ["Other Allowances", money(@employee.other_allowances)],
-          ["Overtime", money(@employee.overtime)],
-          ["Bonus", money(@employee.bonus)],
-          ["<b>Gross Pay</b>", "<b>#{money(@payslip.gross_pay)}</b>"]
-        ]
-
-        deduction_rows = [
-          ["NAPSA (5% employee)", money(@payslip.napsa_employee)],
-          ["PAYE (ZRA)", money(@payslip.paye)],
-          ["NHIMA (1% basic)", money(@payslip.nhima_employee)],
-          ["<b>Total Deductions</b>", "<b>#{money(@payslip.napsa_employee + @payslip.paye + @payslip.nhima_employee)}</b>"],
-          ["<b>NET PAY</b>", "<b>#{money(@payslip.net_pay)}</b>"]
-        ]
-
-        data = [["EARNINGS", "AMOUNT (ZMW)", "DEDUCTIONS", "AMOUNT (ZMW)"]]
-        max_rows = [earnings_rows.size, deduction_rows.size].max
-        max_rows.times do |i|
-          e = earnings_rows[i] || ["", ""]
-          d = deduction_rows[i] || ["", ""]
-          data << [e[0], e[1], d[0], d[1]]
+        # 3. Employee info grid (full width)
+        pdf.table(employee_info_rows,
+                  width: pdf.bounds.width,
+                  cell_style: {
+                    size: 8.5,
+                    padding: [6, 8],
+                    borders: [:top, :bottom, :left, :right],
+                    border_width: 0.5,
+                    border_color: BORDER_CLR,
+                    text_color: TEXT_DARK
+                  }) do
+          columns(0).font_style = :bold
+          columns(2).font_style = :bold
         end
 
-        pdf.table(data, header: true, width: pdf.bounds.width, cell_style: { size: 9, padding: 5 }) do
-          row(0).background_color = "EEEEEE"
+        pdf.move_down 14
+        table_width = 445
+
+        # 4. Earnings table
+        pdf.table(earnings_rows,
+                  width: table_width,
+                  position: :center,
+                  cell_style: basic_cell_style) do
+          row(0).background_color = HEADER_BG
+          row(0).font_style = :bold
+          row(-1).font_style = :bold
+          columns(1).align = :right
+        end
+
+        pdf.move_down 10
+
+        # 5. Deductions (employee) table
+        pdf.table(deductions_rows,
+                  width: table_width,
+                  position: :center,
+                  cell_style: basic_cell_style) do
+          row(0).background_color = HEADER_BG
+          row(0).font_style = :bold
+          row(-1).font_style = :bold
+          columns(1).align = :right
+        end
+
+        pdf.move_down 12
+
+        # 6. NET PAY dark banner
+        pdf.table([["NET PAY", k_money(@payslip.net_pay)]],
+                  width: table_width,
+                  position: :center,
+                  cell_style: {
+                    background_color: NAVY,
+                    text_color: "FFFFFF",
+                    size: 12.5,
+                    font_style: :bold,
+                    padding: [11, 12],
+                    borders: []
+                  }) do
+          columns(1).align = :right
+        end
+
+        pdf.move_down 12
+
+        # 7. Employer contributions table
+        pdf.table(employer_rows,
+                  width: table_width,
+                  position: :center,
+                  cell_style: basic_cell_style) do
+          row(0).background_color = HEADER_BG
           row(0).font_style = :bold
           columns(1).align = :right
-          columns(3).align = :right
         end
 
-        pdf.move_down 15
-        pdf.text "EMPLOYER CONTRIBUTIONS (Company Cost — Not Deducted from Net Pay)", size: 10, style: :bold
-        pdf.move_down 5
-        pdf.table([
-          ["NAPSA Employer (5%)", money(@payslip.napsa_employer), "NHIMA Employer (1%)", money(@payslip.nhima_employer)],
-          ["Skills Dev. Levy (0.5%)", money(@payslip.sdl_employer), "Total Employer Cost", money(@payslip.napsa_employer + @payslip.nhima_employer + @payslip.sdl_employer)]
-        ], width: pdf.bounds.width, cell_style: { size: 9, padding: 4 }) do
-          columns(1).align = :right
-          columns(3).align = :right
-        end
+        pdf.move_down 14
 
-        pdf.move_down 15
-        pdf.text "Calculation Trace Ref: Payslip ##{@payslip.id} | Chargeable Income: #{money(@payslip.chargeable_income)} | Effective Date: #{@payslip.trace['as_of']}", size: 8, color: "666666"
+        # 8. Footer statutory note box
+        pdf.table([[footer_note_text]],
+                  width: table_width,
+                  position: :center,
+                  cell_style: {
+                    background_color: NOTE_BG,
+                    text_color: NOTE_TEXT,
+                    size: 7.5,
+                    padding: [8, 10],
+                    borders: [:top, :bottom, :left, :right],
+                    border_color: NOTE_BDR,
+                    border_width: 0.5
+                  })
       end.render
     end
 
     private
 
-    def money(val)
-      format("%.2f", val.to_d)
+    def basic_cell_style
+      {
+        size: 8.5,
+        padding: [6, 8],
+        borders: [:top, :bottom, :left, :right],
+        border_width: 0.5,
+        border_color: BORDER_CLR,
+        text_color: TEXT_DARK
+      }
+    end
+
+    def top_header_line
+      parts = [@tenant.name]
+      parts << "Plot 1, Demo Road, Lusaka" if @tenant.name.present?
+      parts << "TPIN #{@tenant.tpin.presence || '0000000000'}"
+      parts << "NAPSA #{@tenant.napsa_employer_no.presence || '000000'}"
+      parts << "NHIMA #{@tenant.nhima_employer_no.presence || '000000'}"
+      parts.join(" · ")
+    end
+
+    def period_title
+      Date::MONTHNAMES[@run.period_month] + " #{@run.period_year}"
+    end
+
+    def pay_period_range
+      start_date = Date.new(@run.period_year, @run.period_month, 1)
+      end_date   = start_date.end_of_month
+      "#{start_date.strftime('%d %b')} – #{end_date.strftime('%d %b %Y')}"
+    end
+
+    def employee_info_rows
+      staff_no = "STF-#{@employee.id.to_s.rjust(4, '0')}"
+      position = @employee.job_title.presence || @employee.nature_of_employment.to_s.humanize.presence || "—"
+      nrc_tpin = "#{@employee.nrc.presence || '—'} / #{@employee.tpin.presence || '—'}"
+      bank_str = masked_bank_line
+
+      [
+        ["Employee",   @payslip.employee_name, "Staff no.",   staff_no],
+        ["Position",   position,               "Pay period",   pay_period_range],
+        ["NRC / TPIN", nrc_tpin,               "Bank",         bank_str]
+      ]
+    end
+
+    def masked_bank_line
+      bank = @employee.bank_name.presence || "—"
+      acct = @employee.bank_account_number.to_s
+      masked = acct.length >= 4 ? "****#{acct[-4..]}" : (acct.presence || "----")
+      "#{bank} #{masked}"
+    end
+
+    def earnings_rows
+      rows = [["Earnings", "Amount"]]
+
+      basic = @payslip.basic_salary.to_d
+      housing = @employee.housing_allowance.to_d
+      transport = @employee.transport_allowance.to_d
+      other = @employee.other_allowances.to_d
+      overtime = @employee.overtime.to_d
+      bonus = @employee.bonus.to_d
+
+      known_sum = basic + housing + transport + other + overtime + bonus
+      residual = @payslip.gross_pay.to_d - known_sum
+
+      rows << ["Basic salary", k_money(basic)]
+      rows << ["Housing allowance", k_money(housing)] if housing != 0
+      rows << ["Transport allowance", k_money(transport)] if transport != 0
+      rows << ["Other allowances", k_money(other)] if other != 0
+      rows << ["Overtime", k_money(overtime)] if overtime != 0
+      rows << ["Bonus", k_money(bonus)] if bonus != 0
+      rows << ["Other earnings (snapshot diff)", k_money(residual)] if residual.abs > BigDecimal("0.01")
+      rows << ["Gross pay", k_money(@payslip.gross_pay)]
+
+      rows
+    end
+
+    def deductions_rows
+      ceiling = (@trace["napsa_ceiling"] || 37_236).to_d
+      napsa_label = "NAPSA 5% (capped at K#{number_delimited(ceiling)})"
+
+      total_deductions = @payslip.napsa_employee.to_d + @payslip.nhima_employee.to_d + @payslip.paye.to_d
+
+      [
+        ["Deductions (employee)", "Amount"],
+        [napsa_label,             k_money(@payslip.napsa_employee)],
+        ["NHIMA 1%",              k_money(@payslip.nhima_employee)],
+        ["PAYE (progressive bands)", k_money(@payslip.paye)],
+        ["Total deductions",      k_money(total_deductions)]
+      ]
+    end
+
+    def employer_rows
+      [
+        ["Employer contributions (not deducted from pay)", "Amount"],
+        ["NAPSA employer 5% (capped)", k_money(@payslip.napsa_employer)],
+        ["NHIMA employer 1%",          k_money(@payslip.nhima_employer)],
+        ["Skills Development Levy 0.5%", k_money(@payslip.sdl_employer)]
+      ]
+    end
+
+    def footer_note_text
+      ceiling = (@trace["napsa_ceiling"] || 37_236).to_d
+      as_of   = @trace["as_of"] || Date.new(@run.period_year, @run.period_month, -1)
+
+      "STATUTORY NOTE — Calculated using ZRA PAYE bands (0%/20%/30%/37%), " \
+      "NAPSA (5% capped at K#{number_delimited(ceiling)}), NHIMA (1% of basic), " \
+      "and SDL (0.5%). Verify rates against ZRA, NAPSA, and NHIMA publications " \
+      "for the pay period. Payslip Ref ##{@payslip.id} · " \
+      "Chargeable income: #{k_money(@payslip.chargeable_income)} · " \
+      "Effective: #{as_of}"
+    end
+
+    def k_money(val)
+      "K #{number_delimited(val.to_d)}"
+    end
+
+    def number_delimited(val)
+      whole, frac = format("%.2f", val.to_d).split(".")
+      "#{whole.reverse.scan(/\d{1,3}/).join(',').reverse}.#{frac}"
     end
   end
 end

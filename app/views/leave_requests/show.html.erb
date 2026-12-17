@@ -1,0 +1,27 @@
+<div class="max-w-xl mx-auto py-8 px-4">
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200 text-sm space-y-3">
+    <div class="flex justify-between items-center">
+      <h1 class="text-xl font-bold text-gray-800">Leave Request — <%= @leave_request.employee.full_name %></h1>
+      <span class="text-xs font-semibold uppercase px-2 py-0.5 rounded <%= @leave_request.status == 'approved' ? 'bg-green-100 text-green-800' : @leave_request.status == 'pending' ? 'bg-amber-100 text-amber-800' : @leave_request.status == 'rejected' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600' %>"><%= @leave_request.status %></span>
+    </div>
+    <p><strong>Type:</strong> <%= @leave_request.leave_type.humanize %></p>
+    <p><strong>Dates:</strong> <%= @leave_request.start_date %> → <%= @leave_request.end_date %> (<%= @leave_request.days %> working days)</p>
+    <p><strong>Reason:</strong> <%= @leave_request.reason.presence || "—" %></p>
+
+    <% if @leave_request.status == "pending" %>
+      <div class="border-t pt-4 flex gap-2 items-center flex-wrap">
+        <%= button_to "Approve", approve_leave_request_path(@leave_request), method: :post, class: "bg-green-700 text-white px-4 py-2 rounded shadow text-xs font-medium hover:bg-green-800" %>
+        <%= form_with(url: reject_leave_request_path(@leave_request), method: :post, class: "flex items-center gap-2") do |f| %>
+          <%= f.text_field :note, placeholder: "Rejection note (optional)", class: "text-xs rounded border border-gray-300 px-2 py-1.5" %>
+          <%= f.submit "Reject", class: "bg-red-600 text-white px-4 py-2 rounded shadow text-xs font-medium hover:bg-red-700 cursor-pointer" %>
+        <% end %>
+      </div>
+    <% else %>
+      <p><strong>Decision:</strong> <%= @leave_request.status.humanize %><% if @leave_request.decided_at %> on <%= @leave_request.decided_at.strftime("%d %b %Y %H:%M") %><% end %></p>
+      <% if @leave_request.decision_note.present? %>
+        <p><strong>Note:</strong> <%= @leave_request.decision_note %></p>
+      <% end %>
+    <% end %>
+  </div>
+  <div class="mt-6"><%= link_to "← Back to Leave Requests", leave_requests_path, class: "text-indigo-600 hover:underline text-sm font-medium" %></div>
+</div>

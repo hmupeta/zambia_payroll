@@ -1,0 +1,60 @@
+<div class="max-w-5xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Leave</h1>
+      <p class="text-sm text-gray-500">Annual leave accrues at 2 days per month of service (Employment Code Act 2019).</p>
+    </div>
+    <%= link_to "+ Apply for Leave", new_my_leave_request_path, class: "bg-emerald-600 text-white px-4 py-2 rounded shadow text-sm font-medium hover:bg-emerald-700" %>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Accrued</p>
+      <p class="text-2xl font-black text-gray-900 mt-1"><%= @balance.accrued %> days</p>
+    </div>
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Taken</p>
+      <p class="text-2xl font-black text-gray-900 mt-1"><%= @balance.taken %> days</p>
+    </div>
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Pending</p>
+      <p class="text-2xl font-black text-amber-700 mt-1"><%= @balance.pending %> days</p>
+    </div>
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Available</p>
+      <p class="text-2xl font-black text-emerald-700 mt-1"><%= @balance.available %> days</p>
+    </div>
+  </div>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Type</th>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Dates</th>
+          <th class="px-4 py-3 text-right font-medium text-gray-500">Days</th>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Status</th>
+          <th class="px-4 py-3 text-right font-medium text-gray-500"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        <% @leave_requests.each do |lr| %>
+          <tr>
+            <td class="px-4 py-3 font-medium text-gray-900"><%= lr.leave_type.humanize %></td>
+            <td class="px-4 py-3 text-gray-600"><%= lr.start_date %> → <%= lr.end_date %></td>
+            <td class="px-4 py-3 text-right text-gray-600"><%= lr.days %></td>
+            <td class="px-4 py-3">
+              <span class="text-xs font-semibold uppercase px-2 py-0.5 rounded <%= lr.status == 'approved' ? 'bg-green-100 text-green-800' : lr.status == 'pending' ? 'bg-amber-100 text-amber-800' : lr.status == 'rejected' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600' %>"><%= lr.status %></span>
+            </td>
+            <td class="px-4 py-3 text-right">
+              <%= link_to "Details", my_leave_request_path(lr), class: "text-indigo-600 hover:underline font-medium" %>
+            </td>
+          </tr>
+        <% end %>
+        <% if @leave_requests.empty? %>
+          <tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">No leave requests yet.</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,48 @@
+<div class="max-w-5xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Leave Requests</h1>
+      <p class="text-sm text-gray-500">Pending: <strong><%= @pending_count %></strong></p>
+    </div>
+    <div class="flex space-x-2 text-xs">
+      <%= link_to "All", leave_requests_path, class: "px-3 py-1.5 rounded border #{@status.blank? ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 border-gray-300'}" %>
+      <% %w[pending approved rejected cancelled].each do |st| %>
+        <%= link_to st.humanize, leave_requests_path(status: st), class: "px-3 py-1.5 rounded border #{@status == st ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 border-gray-300'}" %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Employee</th>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Type</th>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Dates</th>
+          <th class="px-4 py-3 text-right font-medium text-gray-500">Days</th>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Status</th>
+          <th class="px-4 py-3 text-right font-medium text-gray-500"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        <% @leave_requests.each do |lr| %>
+          <tr>
+            <td class="px-4 py-3 font-medium text-gray-900"><%= lr.employee.full_name %></td>
+            <td class="px-4 py-3 text-gray-600"><%= lr.leave_type.humanize %></td>
+            <td class="px-4 py-3 text-gray-600"><%= lr.start_date %> → <%= lr.end_date %></td>
+            <td class="px-4 py-3 text-right text-gray-600"><%= lr.days %></td>
+            <td class="px-4 py-3">
+              <span class="text-xs font-semibold uppercase px-2 py-0.5 rounded <%= lr.status == 'approved' ? 'bg-green-100 text-green-800' : lr.status == 'pending' ? 'bg-amber-100 text-amber-800' : lr.status == 'rejected' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600' %>"><%= lr.status %></span>
+            </td>
+            <td class="px-4 py-3 text-right">
+              <%= link_to "Review", leave_request_path(lr), class: "text-indigo-600 hover:underline font-medium" %>
+            </td>
+          </tr>
+        <% end %>
+        <% if @leave_requests.empty? %>
+          <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No leave requests in this view.</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

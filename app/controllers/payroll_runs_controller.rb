@@ -1,25 +1,50 @@
 class PayrollRunsController < ApplicationController
-  before_action :require_login!
+  before_action :require_tenant_login!
   before_action :set_tenant
-  before_action :set_payroll_run, only: [:show, :export_zra, :export_napsa, :export_nhima, :export_bank, :lock]
+  before_action :set_payroll_run, only: [
+    :show, :export_zra, :export_napsa, :export_nhima, :export_bank, :export_bank_for,
+    :submit_for_approval, :approve, :reject, :lock
+  ]
 
   def index
     @payroll_runs = PayrollRun.order(period_year: :desc, period_month: :desc)
     @employees_count = Employee.ready_for_payroll.count
+    @setting = PayrollSetting.current
+
+    ready = Employee.ready_for_payroll.to_a
+    @bank_breakdown = ready.group_by do |emp|
+      Payroll::GroupPayslipsByBank.normalize_bank(emp.bank_name)
+    end.transform_values(&:size)
+
+    @missing_bank_count = ready.count do |emp|
+      emp.bank_name.blank? || emp.bank_account_number.blank?
+    end
   end
 
   def create
-    @payroll_run = PayrollRun.new(payroll_run_params.merge(status: "draft"))
+    unless current_user.can_run_payroll?
+      return redirect_to payroll_runs_path, alert: "Only Payroll Officers or Payroll Managers can start a payroll run."
+    end
+
+    setting = PayrollSetting.current
+    year  = payroll_run_params[:period_year].to_i
+    month = payroll_run_params[:period_month].to_i
+
+    @payroll_run = PayrollRun.new(
+      period_year: year,
+      period_month: month,
+      cutoff_date: payroll_run_params[:cutoff_date].presence || Date.new(year, month, [setting.default_cutoff_day, -1].min),
+      payment_date: payroll_run_params[:payment_date].presence || Date.new(year, month, [setting.default_payment_day, -1].min),
+      status: "draft"
+    )
 
     if @payroll_run.save
-      # Run synchronously in development for immediate UI feedback;
-      # enqueue in background for production/staging.
       if Rails.env.development?
         PayrollRunJob.perform_now(@tenant.subdomain, @payroll_run.id)
-        redirect_to payroll_run_path(@payroll_run), notice: "Payroll run processed."
+        redirect_to payroll_run_path(@payroll_run), notice: "Payroll calculated and sent for approval."
       else
         PayrollRunJob.perform_later(@tenant.subdomain, @payroll_run.id)
-        redirect_to payroll_run_path(@payroll_run), notice: "Payroll run started. Refresh in a moment to see payslips."
+        redirect_to payroll_run_path(@payroll_run), notice: "Payroll run started. Refresh shortly."
       end
     else
       redirect_to payroll_runs_path, alert: @payroll_run.errors.full_messages.to_sentence
@@ -28,15 +53,53 @@ class PayrollRunsController < ApplicationController
 
   def show
     @payslips = @payroll_run.payslips.order(:employee_name)
+    @bank_groups = Payroll::GroupPayslipsByBank.call(@payroll_run)
+    @submitted_by = User.find_by(id: @payroll_run.submitted_by_id)
+    @approved_by  = User.find_by(id: @payroll_run.approved_by_id)
+    @rejected_by  = User.find_by(id: @payroll_run.rejected_by_id)
+  end
+
+  def submit_for_approval
+    unless current_user.can_run_payroll?
+      return redirect_to payroll_run_path(@payroll_run), alert: "Not authorized."
+    end
+    if @payroll_run.payslips.empty?
+      return redirect_to payroll_run_path(@payroll_run), alert: "No payslips to submit."
+    end
+
+    @payroll_run.submit_for_approval!(current_user)
+    redirect_to payroll_run_path(@payroll_run), notice: "Payroll submitted for manager approval."
+  end
+
+  def approve
+    unless current_user.can_approve_payroll?
+      return redirect_to payroll_run_path(@payroll_run), alert: "Only a Payroll Manager can approve payroll."
+    end
+
+    begin
+      @payroll_run.approve!(current_user)
+      redirect_to payroll_run_path(@payroll_run), notice: "Payroll approved and locked."
+    rescue ArgumentError => e
+      redirect_to payroll_run_path(@payroll_run), alert: e.message
+    end
+  end
+
+  def reject
+    unless current_user.can_approve_payroll?
+      return redirect_to payroll_run_path(@payroll_run), alert: "Only a Payroll Manager can reject payroll."
+    end
+
+    @payroll_run.reject!(current_user, params[:reason].presence || "Rejected by manager")
+    redirect_to payroll_run_path(@payroll_run), alert: "Payroll rejected and returned for correction."
   end
 
   def lock
-    if @payroll_run.payslips.any?
-      @payroll_run.lock!
-      redirect_to payroll_run_path(@payroll_run), notice: "Payroll run locked. Payslips are now read-only."
-    else
-      redirect_to payroll_run_path(@payroll_run), alert: "Cannot lock an empty payroll run."
+    unless current_user.can_approve_payroll?
+      return redirect_to payroll_run_path(@payroll_run), alert: "Use the approval action."
     end
+
+    @payroll_run.lock!
+    redirect_to payroll_run_path(@payroll_run), notice: "Payroll run locked."
   end
 
   def export_zra
@@ -67,14 +130,29 @@ class PayrollRunsController < ApplicationController
               type: "text/csv"
   end
 
+  def export_bank_for
+    bank_key = params[:bank].to_s
+    groups = Payroll::GroupPayslipsByBank.call(@payroll_run)
+    payslips = groups[bank_key]
+
+    if payslips.blank?
+      return redirect_to payroll_run_path(@payroll_run), alert: "No employees found for bank '#{bank_key}'."
+    end
+
+    formatter = Payroll::BankFormatters.for(bank_key)
+    csv_data = formatter.call(payslips, @tenant)
+
+    send_data csv_data,
+              filename: "#{bank_key.upcase}_SALARY_#{@payroll_run.period_year}_#{@payroll_run.period_month.to_s.rjust(2, '0')}.csv",
+              type: "text/csv"
+  end
+
   private
 
   def set_tenant
     current_subdomain = Apartment::Tenant.current
     @tenant = Tenant.find_by(subdomain: current_subdomain) || Tenant.first
-    unless @tenant
-      render plain: "No tenant configured.", status: :not_found
-    end
+    render plain: "No tenant configured.", status: :not_found unless @tenant
   end
 
   def set_payroll_run
@@ -82,6 +160,6 @@ class PayrollRunsController < ApplicationController
   end
 
   def payroll_run_params
-    params.require(:payroll_run).permit(:period_year, :period_month)
+    params.require(:payroll_run).permit(:period_year, :period_month, :cutoff_date, :payment_date)
   end
 end

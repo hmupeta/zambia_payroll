@@ -2,22 +2,71 @@
   <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
     <div>
       <h1 class="text-2xl font-bold text-gray-800">Payroll Run: <%= @payroll_run.period_year %> / <%= @payroll_run.period_month.to_s.rjust(2, '0') %></h1>
-      <p class="text-sm text-gray-500">Status: <span class="uppercase font-semibold"><%= @payroll_run.status %></span></p>
+      <p class="text-sm text-gray-500">
+        Status: <span class="uppercase font-semibold"><%= @payroll_run.status %></span>
+        <% if @payroll_run.cutoff_date %> | Cutoff: <%= @payroll_run.cutoff_date %><% end %>
+        <% if @payroll_run.payment_date %> | Payment: <%= @payroll_run.payment_date %><% end %>
+      </p>
+      <% if @payroll_run.submitted_by_id %>
+        <p class="text-xs text-gray-500 mt-1">Submitted by user #<%= @payroll_run.submitted_by_id %> at <%= @payroll_run.submitted_at %></p>
+      <% end %>
+      <% if @payroll_run.approved_by_id %>
+        <p class="text-xs text-green-700 mt-1">Approved by user #<%= @payroll_run.approved_by_id %> at <%= @payroll_run.approved_at %></p>
+      <% end %>
+      <% if @payroll_run.rejection_reason.present? %>
+        <p class="text-xs text-red-600 mt-1">Rejected: <%= @payroll_run.rejection_reason %></p>
+      <% end %>
     </div>
-    
+
     <div class="flex flex-wrap items-center gap-2">
       <%= link_to "Download ZRA PAYE", export_zra_payroll_run_path(@payroll_run), class: "bg-green-600 text-white px-3 py-2 rounded shadow hover:bg-green-700 text-xs font-medium" %>
       <%= link_to "Download NAPSA", export_napsa_payroll_run_path(@payroll_run), class: "bg-blue-600 text-white px-3 py-2 rounded shadow hover:bg-blue-700 text-xs font-medium" %>
       <%= link_to "Download NHIMA", export_nhima_payroll_run_path(@payroll_run), class: "bg-purple-600 text-white px-3 py-2 rounded shadow hover:bg-purple-700 text-xs font-medium" %>
-      <%= link_to "Download Bank File", export_bank_payroll_run_path(@payroll_run), class: "bg-amber-600 text-white px-3 py-2 rounded shadow hover:bg-amber-700 text-xs font-medium" %>
-      
-      <% unless @payroll_run.locked? %>
-        <%= button_to "Lock Run", lock_payroll_run_path(@payroll_run), method: :post, class: "bg-gray-800 text-white px-3 py-2 rounded shadow hover:bg-gray-900 text-xs font-medium" %>
-      <% else %>
+
+      <% if current_user.can_run_payroll? && @payroll_run.status.in?(%w[draft rejected]) && @payroll_run.payslips.any? %>
+        <%= button_to "Submit for Approval", submit_for_approval_payroll_run_path(@payroll_run), method: :post, class: "bg-indigo-600 text-white px-3 py-2 rounded shadow hover:bg-indigo-700 text-xs font-medium" %>
+      <% end %>
+
+      <% if current_user.can_approve_payroll? && @payroll_run.pending_approval? %>
+        <%= button_to "Approve & Lock", approve_payroll_run_path(@payroll_run), method: :post, class: "bg-green-700 text-white px-3 py-2 rounded shadow hover:bg-green-800 text-xs font-medium" %>
+        <%= form_with(url: reject_payroll_run_path(@payroll_run), method: :post, class: "inline-flex items-center space-x-1") do |f| %>
+          <%= f.text_field :reason, placeholder: "Rejection reason", class: "text-xs rounded border border-gray-300 px-2 py-1" %>
+          <%= f.submit "Reject", class: "bg-red-600 text-white px-3 py-2 rounded shadow hover:bg-red-700 text-xs font-medium cursor-pointer" %>
+        <% end %>
+      <% end %>
+
+      <% if @payroll_run.locked? %>
         <span class="text-xs bg-gray-200 text-gray-700 px-3 py-2 rounded font-semibold">LOCKED</span>
       <% end %>
     </div>
   </div>
+
+  <!-- Bank Disbursement Files (Split by Employee Bank) -->
+  <% if @bank_groups.present? %>
+    <div class="bg-white border border-gray-200 rounded-lg p-5 mb-6">
+      <h2 class="font-bold text-gray-800 text-sm uppercase tracking-wide mb-1">Bank Disbursement Files</h2>
+      <p class="text-xs text-gray-500 mb-4">
+        Each bank has its own CSV format. Download the file for each bank present in this run and upload it to that bank's portal.
+      </p>
+
+      <div class="divide-y divide-gray-200">
+        <% @bank_groups.each do |bank_key, payslips| %>
+          <div class="flex justify-between items-center py-3">
+            <div>
+              <span class="font-semibold text-gray-900 uppercase"><%= bank_key %></span>
+              <span class="text-sm text-gray-500">
+                (<%= payslips.size %> employee<%= payslips.size == 1 ? "" : "s" %> —
+                total ZMW <%= number_to_currency(payslips.sum { |p| p.net_pay }, unit: "") %>)
+              </span>
+            </div>
+            <%= link_to "Download #{bank_key.upcase} File",
+                  export_bank_for_payroll_run_path(@payroll_run, bank: bank_key),
+                  class: "bg-amber-600 text-white px-3 py-2 rounded shadow hover:bg-amber-700 text-xs font-medium" %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
 
   <div class="bg-white shadow overflow-hidden sm:rounded-lg border border-gray-200">
     <table class="min-w-full divide-y divide-gray-200 text-sm">
@@ -46,15 +95,10 @@
             </td>
           </tr>
         <% end %>
-        <% if @payslips.empty? %>
-          <tr>
-            <td colspan="7" class="px-4 py-8 text-center text-gray-500">No payslips generated for this run.</td>
-          </tr>
-        <% end %>
       </tbody>
     </table>
   </div>
-  
+
   <div class="mt-6">
     <%= link_to "← Back to Payroll Runs", payroll_runs_path, class: "text-indigo-600 hover:text-indigo-900 text-sm font-medium" %>
   </div>

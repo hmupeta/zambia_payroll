@@ -3,6 +3,11 @@ class Employee < ApplicationRecord
 
   STATUSES = %w[active terminated on_leave].freeze
 
+  has_secure_password validations: false
+
+  has_many :leave_requests, dependent: :destroy
+  has_many :payslips
+
   # --- Original Validations ---
   validates :first_name, presence: true
   validates :last_name, presence: true
@@ -16,42 +21,59 @@ class Employee < ApplicationRecord
   validates :gender, inclusion: { in: %w[Male Female] }, allow_blank: true
   validates :nature_of_employment, inclusion: { in: %w[permanent temporary casual contract] }
 
+  # --- Self-Service Portal Validations ---
+  validates :email_address, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
+  validates :email_address, uniqueness: { case_sensitive: false }, allow_blank: true
+  validates :password, length: { minimum: 8 }, allow_blank: true
+  validates :password, confirmation: true, allow_blank: true
+  validate  :portal_requirements
+
+  before_validation :normalize_portal_email
+
   # --- Scopes ---
   scope :active, -> { where(status: 'active') }
-  
-  # Updated to ensure DOB is present before attempting to generate statutory returns
-  scope :ready_for_payroll, -> { 
+  scope :ready_for_payroll, -> {
     active.where.not(tpin: nil)
           .where.not(napsa_number: nil)
           .where.not(nhima_number: nil)
-          .where.not(date_of_birth: nil) 
+          .where.not(date_of_birth: nil)
   }
 
   # --- Methods ---
-
   def full_name
     "#{first_name} #{last_name}"
   end
 
-  # Helper for NAPSA iCARE Export (DDMMYYYY)
   def formatted_dob
     date_of_birth&.strftime("%d%m%Y")
   end
 
-  # Sum of all pay components. Consumed by Payroll::CalculateStatutoryDeductions.
   def gross_pay
     basic_salary + housing_allowance + transport_allowance + other_allowances + overtime + bonus
   end
 
-  # Override point for the NAPSA base calculation. Defaults to gross pay,
-  # which matches the current interpretation. If a Zambian tax practitioner
-  # later confirms NAPSA is calculated on basic salary, override this method
-  # — no service changes needed.
   def napsa_insurable_earnings
     gross_pay
   end
 
   def disabled?
     disabled
+  end
+
+  def portal_ready?
+    portal_active? && email_address.present? && password_digest.present?
+  end
+
+  private
+
+  def normalize_portal_email
+    self.email_address = email_address.to_s.downcase.strip.presence
+  end
+
+  def portal_requirements
+    return unless portal_active?
+
+    errors.add(:email_address, "is required when portal is enabled") if email_address.blank?
+    errors.add(:password, "must be set to enable portal") if password_digest.blank?
   end
 end

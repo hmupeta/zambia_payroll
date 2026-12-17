@@ -9,8 +9,99 @@
     </div>
   </div>
 
+  <!-- Guided Onboarding Checklist (Step 3b) -->
+  <%
+    step_settings = @setting.present?
+    step_users    = @tenant.users.count >= 2
+    step_emp      = Employee.exists?
+    step_ready    = Employee.ready_for_payroll.exists?
+    step_run      = @payroll_runs.any?
+  %>
+  <% unless step_run %>
+    <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-5 mb-6">
+      <h2 class="font-bold text-indigo-900 text-sm uppercase tracking-wide">Onboarding Checklist — Get Payroll Ready</h2>
+      <div class="grid md:grid-cols-5 gap-3 mt-3 text-xs">
+        <div class="bg-white p-3 rounded border <%= step_settings ? 'border-green-400' : 'border-gray-200' %>">
+          <p class="font-semibold">1. Payroll Settings</p>
+          <p class="text-gray-500 mt-1">
+            <%= step_settings ? "Configured (Cutoff day #{@setting.default_cutoff_day})" : "Not configured" %>
+          </p>
+        </div>
+        <div class="bg-white p-3 rounded border <%= step_users ? 'border-green-400' : 'border-gray-200' %>">
+          <p class="font-semibold">2. Invite Team</p>
+          <p class="text-gray-500 mt-1">
+            <%= step_users ? "#{@tenant.users.count} users active" : "Add Payroll Officer / HR" %>
+          </p>
+          <%= link_to "Manage Users", users_path, class: "text-indigo-600 hover:underline mt-1 inline-block" %>
+        </div>
+        <div class="bg-white p-3 rounded border <%= step_emp ? 'border-green-400' : 'border-gray-200' %>">
+          <p class="font-semibold">3. Add Employees</p>
+          <p class="text-gray-500 mt-1">
+            <%= step_emp ? "#{Employee.count} onboarded" : "No employees yet" %>
+          </p>
+          <%= link_to "Onboard Employee", new_employee_path, class: "text-indigo-600 hover:underline mt-1 inline-block" %>
+        </div>
+        <div class="bg-white p-3 rounded border <%= step_ready ? 'border-green-400' : 'border-gray-200' %>">
+          <p class="font-semibold">4. Statutory IDs Ready</p>
+          <p class="text-gray-500 mt-1">
+            <%= step_ready ? "#{@employees_count} ready for payroll" : "Complete TPIN/NAPSA/NHIMA/DOB" %>
+          </p>
+        </div>
+        <div class="bg-white p-3 rounded border border-gray-200">
+          <p class="font-semibold">5. Run First Payroll</p>
+          <p class="text-gray-500 mt-1">Use the form below</p>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <!-- Bank Disbursement Readiness -->
+  <% if @employees_count.to_i.positive? && @bank_breakdown.present? %>
+    <div class="bg-white border border-gray-200 rounded-lg p-5 mb-6">
+      <div class="flex justify-between items-start mb-3">
+        <div>
+          <h2 class="font-bold text-gray-800 text-sm uppercase tracking-wide">Bank Disbursement Readiness</h2>
+          <p class="text-xs text-gray-500 mt-1">
+            Payroll-ready employees grouped by their bank. On each payroll run page, each bank gets its own file.
+          </p>
+        </div>
+        <% if @missing_bank_count.to_i.positive? %>
+          <span class="bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-1 rounded text-xs font-semibold">
+            <%= @missing_bank_count %> missing bank details
+          </span>
+        <% end %>
+      </div>
+
+      <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+        <% @bank_breakdown.each do |bank_key, count| %>
+          <div class="border rounded p-3 <%= bank_key == 'unassigned' ? 'border-amber-300 bg-amber-50' : 'border-gray-200 bg-gray-50' %>">
+            <p class="font-semibold uppercase <%= bank_key == 'unassigned' ? 'text-amber-800' : 'text-gray-800' %>">
+              <%= bank_key == 'unassigned' ? 'Unassigned Bank' : bank_key.upcase %>
+            </p>
+            <p class="text-gray-600 mt-1"><%= count %> employee<%= count == 1 ? "" : "s" %></p>
+          </div>
+        <% end %>
+      </div>
+
+      <% if @missing_bank_count.to_i.positive? %>
+        <p class="text-xs text-amber-700 mt-3">
+          Employees without <strong>bank name</strong> or <strong>account number</strong> will have blank fields in bank files.
+          <%= link_to "Fix on Employees →", employees_path, class: "underline font-medium" %>
+        </p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <!-- Payroll Run Form with Cutoff & Payment Dates -->
   <div class="bg-white p-4 rounded-lg shadow border border-gray-200 mb-6">
-    <%= form_with(model: PayrollRun.new, url: payroll_runs_path, local: true, class: "flex items-end space-x-4") do |f| %>
+    <% if @missing_bank_count.to_i.positive? %>
+      <div class="bg-amber-50 border border-amber-300 text-amber-800 text-xs px-3 py-2 rounded mb-4">
+        Heads up: <%= @missing_bank_count %> payroll-ready employee<%= @missing_bank_count == 1 ? "" : "s" %> lack bank details.
+        Their bank file rows will be incomplete — fix before disbursing.
+      </div>
+    <% end %>
+
+    <%= form_with(model: PayrollRun.new, url: payroll_runs_path, local: true, class: "flex flex-wrap items-end gap-4") do |f| %>
       <div>
         <%= f.label :period_year, "Year", class: "block text-xs font-medium text-gray-700" %>
         <%= f.number_field :period_year, value: Date.current.year, class: "mt-1 rounded border border-gray-300 px-2 py-1 text-sm" %>
@@ -18,6 +109,14 @@
       <div>
         <%= f.label :period_month, "Month", class: "block text-xs font-medium text-gray-700" %>
         <%= f.select :period_month, (1..12).map { |m| [Date::MONTHNAMES[m], m] }, { selected: Date.current.month }, class: "mt-1 rounded border border-gray-300 px-2 py-1 text-sm" %>
+      </div>
+      <div>
+        <%= f.label :cutoff_date, "Cutoff Date", class: "block text-xs font-medium text-gray-700" %>
+        <%= f.date_field :cutoff_date, class: "mt-1 rounded border border-gray-300 px-2 py-1 text-sm" %>
+      </div>
+      <div>
+        <%= f.label :payment_date, "Payment Date", class: "block text-xs font-medium text-gray-700" %>
+        <%= f.date_field :payment_date, class: "mt-1 rounded border border-gray-300 px-2 py-1 text-sm" %>
       </div>
       <div>
         <%= f.submit "Start Payroll Run", class: "bg-indigo-600 text-white px-4 py-2 rounded shadow text-sm font-medium hover:bg-indigo-700 cursor-pointer" %>

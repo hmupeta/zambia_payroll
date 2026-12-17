@@ -1,5 +1,4 @@
 class TenantsController < ApplicationController
-  # Apex domain only: self-service company signup + schema provisioning
   def new
     @tenant = Tenant.new
   end
@@ -8,18 +7,23 @@ class TenantsController < ApplicationController
     @tenant = Tenant.new(tenant_params)
 
     if @tenant.save
-      # Tenant callback already provisioned and migrated the schema.
       @tenant.users.create!(
         name: params[:admin_name],
-        email_address: params[:admin_email],
+        email_address: params[:admin_email].to_s.downcase.strip,
         password: params[:admin_password],
         password_confirmation: params[:admin_password],
-        role: "admin"
+        role: "payroll_manager",
+        active: true
       )
+
+      # Ensure default tenant-scoped payroll settings exist in the new schema
+      Apartment::Tenant.switch(@tenant.subdomain) do
+        PayrollSetting.current
+      end
 
       redirect_to "http://#{@tenant.subdomain}.lvh.me:3000/login",
                   allow_other_host: true,
-                  notice: "Company provisioned. Sign in as #{params[:admin_email]}."
+                  notice: "Company workspace provisioned. Sign in as #{params[:admin_email]}."
     else
       render :new, status: :unprocessable_entity
     end

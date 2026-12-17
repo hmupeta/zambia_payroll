@@ -1,6 +1,6 @@
 # Statutory parameters for Zambia, effective 2026-01-01.
 # Sources:
-#   - ZRA PAYE Calculator (bands)
+#   - ZRA PAYE Calculator (bands): https://www.zra.org.zm/paye-calculator/
 #   - NAPSA public notice (rate + ceiling)
 #   - NHIMA compliance notice (rate)
 #   - ZRA SDL guidance (rate)
@@ -20,11 +20,13 @@ EFFECTIVE = Date.new(2026, 1, 1)
   end
 end
 
+# ZRA 2026 PAYE bands — continuous thresholds.
+# First K5,100 @ 0%; K5,100-K7,100 @ 20%; K7,100-K9,200 @ 30%; above K9,200 @ 37%.
 [
-  { band_order: 1, lower_bound: 0,         upper_bound: 5_100,  rate: 0.00 },
-  { band_order: 2, lower_bound: 5_100.01,  upper_bound: 7_100,  rate: 0.20 },
-  { band_order: 3, lower_bound: 7_100.01,  upper_bound: 9_200,  rate: 0.30 },
-  { band_order: 4, lower_bound: 9_200.01,  upper_bound: nil,    rate: 0.37 }
+  { band_order: 1, lower_bound: 0,    upper_bound: 5_100, rate: 0.00 },
+  { band_order: 2, lower_bound: 5_100, upper_bound: 7_100, rate: 0.20 },
+  { band_order: 3, lower_bound: 7_100, upper_bound: 9_200, rate: 0.30 },
+  { band_order: 4, lower_bound: 9_200, upper_bound: nil,   rate: 0.37 }
 ].each do |attrs|
   PayeBand.find_or_create_by!(band_order: attrs[:band_order], effective_from: EFFECTIVE) do |b|
     b.lower_bound = attrs[:lower_bound]

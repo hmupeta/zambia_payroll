@@ -1,17 +1,13 @@
 class Payslip < ApplicationRecord
-  # Tenant-scoped. Do NOT pin to public.
-
   STATUSES = %w[calculated paid failed].freeze
 
   belongs_to :payroll_run
   belongs_to :employee
 
   validates :employee_name, presence: true
-  validates :status,        inclusion: { in: STATUSES }
-  validates :employee_id,   uniqueness: { scope: :payroll_run_id }
+  validates :status, inclusion: { in: STATUSES }
+  validates :employee_id, uniqueness: { scope: :payroll_run_id }
 
-  # Build a Payslip from a Payroll::CalculateStatutoryDeductions::Result.
-  # Everything from the Result is frozen onto the row.
   def self.from_result!(payroll_run:, employee:, result:)
     create!(
       payroll_run: payroll_run,
@@ -33,9 +29,7 @@ class Payslip < ApplicationRecord
     )
   end
 
-  # Refuse edits to payslips whose parent run is locked. Payslips are an
-  # audit record; corrections happen via a correction run, not by editing.
   def readonly?
-    super || payroll_run&.locked? || false
+    super || payroll_run&.locked? || payroll_run&.status.in?(%w[approved locked]) || false
   end
 end

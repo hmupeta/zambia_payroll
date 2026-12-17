@@ -1,19 +1,14 @@
 class PayrollRun < ApplicationRecord
   # Tenant-scoped. Do NOT pin to public.
 
-  STATUSES = %w[draft processing completed failed locked].freeze
+  STATUSES = %w[draft processing pending_approval rejected completed failed locked].freeze
 
   has_many :payslips, dependent: :destroy
 
-  validates :period_year,  presence: true,
-                           numericality: { only_integer: true, greater_than_or_equal_to: 2000 }
-  validates :period_month, presence: true,
-                           numericality: { only_integer: true,
-                                           greater_than_or_equal_to: 1,
-                                           less_than_or_equal_to: 12 }
+  validates :period_year,  presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 2000 }
+  validates :period_month, presence: true, numericality: { only_integer: true, in: 1..12 }
   validates :status, inclusion: { in: STATUSES }
-  validates :period_month, uniqueness: { scope: :period_year,
-                                         message: "already has a payroll run for this year" }
+  validates :period_month, uniqueness: { scope: :period_year, message: "already has a payroll run for this year" }
 
   scope :for_period, ->(year, month) { where(period_year: year, period_month: month) }
   scope :locked,     -> { where.not(locked_at: nil) }
@@ -22,12 +17,56 @@ class PayrollRun < ApplicationRecord
     locked_at.present?
   end
 
-  def lock!
-    update!(status: 'locked', locked_at: Time.current)
+  def editable?
+    %w[draft rejected failed].include?(status) && !locked?
   end
 
-  # Recalculate all aggregate totals from payslips.
-  # Called after a payroll batch completes, and again after any retry.
+  def pending_approval?
+    status == "pending_approval"
+  end
+
+  # Maker submits the calculated run for Manager approval
+  def submit_for_approval!(user)
+    update!(
+      status: "pending_approval",
+      submitted_by_id: user.id,
+      submitted_at: Time.current,
+      rejected_by_id: nil,
+      rejected_at: nil,
+      rejection_reason: nil
+    )
+  end
+
+  # Checker (Payroll Manager) approves; enforces four-eyes principle
+  def approve!(user)
+    if user.id == submitted_by_id
+      raise ArgumentError, "Maker-checker violation: the same user cannot approve a payroll run they submitted."
+    end
+
+    update!(
+      status: "approved",
+      approved_by_id: user.id,
+      approved_at: Time.current,
+      locked_at: Time.current,
+      processed_at: processed_at || Time.current
+    )
+  end
+
+  # Checker rejects and sends back to draft/rejected state
+  def reject!(user, reason)
+    update!(
+      status: "rejected",
+      rejected_by_id: user.id,
+      rejected_at: Time.current,
+      rejection_reason: reason
+    )
+  end
+
+  # Backward-compatible lock for admin override if needed
+  def lock!
+    update!(status: "locked", locked_at: Time.current)
+  end
+
   def recompute_totals!
     sums = payslips.pluck(
       Arel.sql("COALESCE(SUM(gross_pay), 0)"),

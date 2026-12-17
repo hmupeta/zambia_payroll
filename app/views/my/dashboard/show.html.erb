@@ -1,0 +1,80 @@
+<div class="max-w-5xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Welcome, <%= current_employee.first_name %></h1>
+      <p class="text-sm text-gray-500"><%= current_employee.job_title.presence || current_employee.nature_of_employment.to_s.humanize %> · <%= current_employee.full_name %></p>
+    </div>
+    <div class="flex gap-2">
+      <%= link_to "+ Apply for Leave", new_my_leave_request_path, class: "bg-emerald-600 text-white px-4 py-2 rounded shadow text-sm font-medium hover:bg-emerald-700" %>
+      <%= link_to "My Payslips", my_payslips_path, class: "border border-gray-300 bg-white text-gray-700 px-4 py-2 rounded text-sm font-medium hover:bg-gray-50" %>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Annual Leave Accrued</p>
+      <p class="text-2xl font-black text-gray-900 mt-1"><%= @balance.accrued %> <span class="text-sm font-normal text-gray-500">days</span></p>
+    </div>
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Taken (Approved)</p>
+      <p class="text-2xl font-black text-gray-900 mt-1"><%= @balance.taken %> <span class="text-sm font-normal text-gray-500">days</span></p>
+    </div>
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Pending Requests</p>
+      <p class="text-2xl font-black text-amber-700 mt-1"><%= @balance.pending %> <span class="text-sm font-normal text-gray-500">days</span></p>
+    </div>
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Available Balance</p>
+      <p class="text-2xl font-black text-emerald-700 mt-1"><%= @balance.available %> <span class="text-sm font-normal text-gray-500">days</span></p>
+    </div>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-6">
+    <div class="bg-white shadow rounded-lg border border-gray-200 p-5">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="font-bold text-gray-800 text-sm uppercase tracking-wide">Recent Payslips</h2>
+        <%= link_to "View all →", my_payslips_path, class: "text-xs text-indigo-600 hover:underline font-medium" %>
+      </div>
+      <% if @recent_payslips.any? %>
+        <ul class="divide-y divide-gray-100 text-sm">
+          <% @recent_payslips.each do |payslip| %>
+            <li class="py-2 flex justify-between items-center">
+              <div>
+                <p class="font-medium text-gray-800"><%= payslip.payroll_run.period_year %> / <%= payslip.payroll_run.period_month.to_s.rjust(2, '0') %></p>
+                <p class="text-xs text-gray-500">Net pay: <strong>ZMW <%= number_to_currency(payslip.net_pay, unit: "") %></strong></p>
+              </div>
+              <div class="space-x-2 text-xs">
+                <%= link_to "View", my_payslip_path(payslip), class: "text-indigo-600 hover:underline font-medium" %>
+                <%= link_to "PDF", download_pdf_my_payslip_path(payslip), target: "_blank", class: "text-emerald-700 hover:underline font-medium" %>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-gray-500">No approved payslips yet. Payslips appear here once payroll is approved.</p>
+      <% end %>
+    </div>
+
+    <div class="bg-white shadow rounded-lg border border-gray-200 p-5">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="font-bold text-gray-800 text-sm uppercase tracking-wide">Pending Leave Requests</h2>
+        <%= link_to "All leave →", my_leave_requests_path, class: "text-xs text-indigo-600 hover:underline font-medium" %>
+      </div>
+      <% if @pending_leave.any? %>
+        <ul class="divide-y divide-gray-100 text-sm">
+          <% @pending_leave.each do |lr| %>
+            <li class="py-2 flex justify-between items-center">
+              <div>
+                <p class="font-medium text-gray-800"><%= lr.leave_type.humanize %> · <%= lr.days %> day<%= lr.days == 1 ? "" : "s" %></p>
+                <p class="text-xs text-gray-500"><%= lr.start_date %> → <%= lr.end_date %></p>
+              </div>
+              <%= link_to "Details", my_leave_request_path(lr), class: "text-xs text-indigo-600 hover:underline font-medium" %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-gray-500">No pending leave requests.</p>
+      <% end %>
+    </div>
+  </div>
+</div>

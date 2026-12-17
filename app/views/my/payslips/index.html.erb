@@ -1,0 +1,35 @@
+<div class="max-w-5xl mx-auto py-8 px-4">
+  <h1 class="text-2xl font-bold text-gray-800 mb-1">My Payslips</h1>
+  <p class="text-sm text-gray-500 mb-6">Only payslips from approved/locked payroll runs are shown.</p>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Period</th>
+          <th class="px-4 py-3 text-right font-medium text-gray-500">Gross</th>
+          <th class="px-4 py-3 text-right font-medium text-gray-500">Deductions</th>
+          <th class="px-4 py-3 text-right font-medium text-gray-500">Net Pay</th>
+          <th class="px-4 py-3 text-right font-medium text-gray-500">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        <% @payslips.each do |payslip| %>
+          <tr>
+            <td class="px-4 py-3 font-medium text-gray-900"><%= payslip.payroll_run.period_year %> / <%= payslip.payroll_run.period_month.to_s.rjust(2, '0') %></td>
+            <td class="px-4 py-3 text-right text-gray-600"><%= number_to_currency(payslip.gross_pay, unit: "") %></td>
+            <td class="px-4 py-3 text-right text-gray-600"><%= number_to_currency(payslip.napsa_employee + payslip.paye + payslip.nhima_employee, unit: "") %></td>
+            <td class="px-4 py-3 text-right font-bold text-gray-900"><%= number_to_currency(payslip.net_pay, unit: "") %></td>
+            <td class="px-4 py-3 text-right space-x-3">
+              <%= link_to "View", my_payslip_path(payslip), class: "text-indigo-600 hover:underline" %>
+              <%= link_to "PDF", download_pdf_my_payslip_path(payslip), target: "_blank", class: "text-emerald-700 hover:underline font-medium" %>
+            </td>
+          </tr>
+        <% end %>
+        <% if @payslips.empty? %>
+          <tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">No payslips available yet.</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,20 +1,22 @@
 class SessionsController < ApplicationController
-  # Runs on the tenant subdomain (e.g. acme.lvh.me:3000/login)
   def new
   end
 
   def create
-    tenant = current_tenant
-    if tenant.nil?
-      redirect_to login_path, alert: "Unknown company subdomain."
-      return
+    email = params[:email_address].to_s.downcase.strip
+    password = params[:password].to_s
+
+    if current_tenant
+      user = current_tenant.users.active.find_by(email_address: email)
+    else
+      # Apex login: allow system_admin
+      user = User.active.find_by(email_address: email, role: "system_admin")
     end
 
-    user = tenant.users.find_by(email_address: params[:email_address].to_s.downcase.strip)
-
-    if user&.authenticate(params[:password])
+    if user&.authenticate(password)
       session[:user_id] = user.id
-      redirect_to payroll_runs_path, notice: "Welcome back, #{user.name}."
+      redirect_to user.system_admin? ? admin_paye_bands_path : payroll_runs_path,
+                  notice: "Welcome back, #{user.name}."
     else
       flash.now[:alert] = "Invalid email or password."
       render :new, status: :unprocessable_entity

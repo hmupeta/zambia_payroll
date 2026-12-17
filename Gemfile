@@ -75,3 +75,7 @@ gem "prawn", "~> 2.4"
 gem "prawn-table", "~> 0.2.2"
 
 gem "bcrypt", "~> 3.1"
+
+group :development, :test do
+  gem "dotenv-rails"
+end

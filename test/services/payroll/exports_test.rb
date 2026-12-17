@@ -82,23 +82,26 @@ class Payroll::ExportsTest < ActiveSupport::TestCase
     end
   end
 
-  test "NAPSA iCARE export has exact column order, DDMMYYYY DOB, and no headers" do
-    Apartment::Tenant.switch(@tenant.subdomain) do
-      csv = CSV.parse(Payroll::ExportNapsa.call(@run, @tenant))
+test "NAPSA iCARE export includes headers, exact column order, and DDMMYYYY DOB" do
+  Apartment::Tenant.switch(@tenant.subdomain) do
+    csv = CSV.parse(Payroll::ExportNapsa.call(@run, @tenant), headers: true)
 
-      row = csv.first
-      assert_equal @tenant.napsa_employer_no, row[0]
-      assert_equal "2026", row[1]
-      assert_equal "12", row[2]
-      assert_equal "NAPSA-001", row[3]
-      assert_equal "123456/78/9", row[4]
-      assert_equal "Mwape", row[5]
-      assert_equal "Chanda", row[6]
-      assert_equal "15061988", row[8] # DDMMYYYY
-      assert_equal 600.0, row[10].to_f # Employee NAPSA 5% of 12,000
-      assert_equal 600.0, row[11].to_f # Employer NAPSA
-    end
+    assert_equal "Account Number", csv.headers[0]
+    assert_equal "Date of Birth (DDMMYYYY)", csv.headers[8]
+
+    row = csv.first
+    assert_equal @tenant.napsa_employer_no, row[0]
+    assert_equal "2026", row[1]
+    assert_equal "12", row[2]
+    assert_equal "NAPSA-001", row[3]
+    assert_equal "123456/78/9", row[4]
+    assert_equal "Mwape", row[5]
+    assert_equal "Chanda", row[6]
+    assert_equal "15061988", row[8] # DDMMYYYY
+    assert_equal 600.0, row[10].to_f # Employee NAPSA 5% of 12,000
+    assert_equal 600.0, row[11].to_f # Employer NAPSA
   end
+end
 
   test "NHIMA export calculates 1% on basic salary only" do
     Apartment::Tenant.switch(@tenant.subdomain) do

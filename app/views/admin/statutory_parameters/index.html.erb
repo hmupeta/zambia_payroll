@@ -1,0 +1,34 @@
+<div class="max-w-5xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Statutory Parameters (NAPSA / NHIMA / SDL)</h1>
+      <p class="text-sm text-gray-500">Effective-dated rates and ceilings.</p>
+    </div>
+    <%= link_to "+ Add Parameter", new_admin_statutory_parameter_path, class: "bg-indigo-600 text-white px-4 py-2 rounded shadow text-sm font-medium" %>
+  </div>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left">Code</th>
+          <th class="px-4 py-3 text-right">Value</th>
+          <th class="px-4 py-3 text-left">Effective From</th>
+          <th class="px-4 py-3 text-left">Effective To</th>
+          <th class="px-4 py-3 text-left">Description</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        <% @parameters.each do |p| %>
+          <tr>
+            <td class="px-4 py-3 font-mono text-xs"><%= p.code %></td>
+            <td class="px-4 py-3 text-right font-semibold"><%= p.value %></td>
+            <td class="px-4 py-3"><%= p.effective_from %></td>
+            <td class="px-4 py-3"><%= p.effective_to || "present" %></td>
+            <td class="px-4 py-3 text-gray-600 text-xs"><%= p.description %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

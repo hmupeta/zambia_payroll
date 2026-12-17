@@ -1,0 +1,54 @@
+<div class="max-w-3xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Payslip — <%= @payslip.payroll_run.period_year %> / <%= @payslip.payroll_run.period_month.to_s.rjust(2, '0') %></h1>
+      <p class="text-sm text-gray-500"><%= @payslip.employee_name %></p>
+    </div>
+    <%= link_to "Download PDF", download_pdf_my_payslip_path(@payslip), target: "_blank", class: "bg-indigo-600 text-white px-4 py-2 rounded shadow text-sm font-medium hover:bg-indigo-700" %>
+  </div>
+
+  <div class="bg-white rounded-lg shadow border border-gray-200 p-6 text-sm">
+    <div class="grid grid-cols-2 gap-4 mb-6">
+      <div class="space-y-1">
+        <p><strong>NRC:</strong> <%= @payslip.employee.nrc %></p>
+        <p><strong>TPIN:</strong> <%= @payslip.employee.tpin.presence || "—" %></p>
+        <p><strong>NAPSA:</strong> <%= @payslip.employee.napsa_number.presence || "—" %></p>
+      </div>
+      <div class="space-y-1">
+        <p><strong>NHIMA:</strong> <%= @payslip.employee.nhima_number.presence || "—" %></p>
+        <p><strong>Bank:</strong> <%= @payslip.employee.bank_name.presence || "—" %></p>
+        <p><strong>Period:</strong> <%= @payslip.payroll_run.cutoff_date %> → <%= @payslip.payroll_run.payment_date %></p>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-6">
+      <div>
+        <h2 class="font-bold text-gray-800 mb-2">Earnings</h2>
+        <table class="w-full text-sm">
+          <tbody class="divide-y divide-gray-100">
+            <tr><td class="py-1">Basic salary</td><td class="py-1 text-right"><%= number_to_currency(@payslip.basic_salary, unit: "") %></td></tr>
+            <tr><td class="py-1">Gross pay</td><td class="py-1 text-right font-bold"><%= number_to_currency(@payslip.gross_pay, unit: "") %></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h2 class="font-bold text-gray-800 mb-2">Deductions</h2>
+        <table class="w-full text-sm">
+          <tbody class="divide-y divide-gray-100">
+            <tr><td class="py-1">NAPSA (5%)</td><td class="py-1 text-right"><%= number_to_currency(@payslip.napsa_employee, unit: "") %></td></tr>
+            <tr><td class="py-1">PAYE (ZRA)</td><td class="py-1 text-right"><%= number_to_currency(@payslip.paye, unit: "") %></td></tr>
+            <tr><td class="py-1">NHIMA (1%)</td><td class="py-1 text-right"><%= number_to_currency(@payslip.nhima_employee, unit: "") %></td></tr>
+            <tr><td class="py-1 font-bold">Total deductions</td><td class="py-1 text-right font-bold"><%= number_to_currency(@payslip.napsa_employee + @payslip.paye + @payslip.nhima_employee, unit: "") %></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="mt-6 bg-slate-900 text-white rounded-lg p-4 flex justify-between items-center">
+      <span class="font-bold text-sm uppercase tracking-wide">Net Pay</span>
+      <span class="text-2xl font-black">ZMW <%= number_to_currency(@payslip.net_pay, unit: "") %></span>
+    </div>
+  </div>
+
+  <div class="mt-6"><%= link_to "← Back to My Payslips", my_payslips_path, class: "text-indigo-600 hover:underline text-sm font-medium" %></div>
+</div>

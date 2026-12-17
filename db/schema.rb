@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_115505) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_101242) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -55,10 +55,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_115505) do
     t.string "next_of_kin_relationship"
     t.string "next_of_kin_phone"
     t.integer "dependants_count", default: 0
+    t.string "email_address"
+    t.string "password_digest"
+    t.boolean "portal_active", default: false, null: false
+    t.index ["email_address"], name: "index_employees_on_email_address", unique: true
     t.index ["napsa_number"], name: "index_employees_on_napsa_number"
     t.index ["nrc"], name: "index_employees_on_nrc", unique: true
     t.index ["status"], name: "index_employees_on_status"
     t.index ["tpin"], name: "index_employees_on_tpin"
+  end
+
+  create_table "leave_requests", force: :cascade do |t|
+    t.bigint "employee_id", null: false
+    t.string "leave_type", default: "annual", null: false
+    t.date "start_date", null: false
+    t.date "end_date", null: false
+    t.integer "days", default: 0, null: false
+    t.text "reason"
+    t.string "status", default: "pending", null: false
+    t.integer "decided_by_id"
+    t.datetime "decided_at"
+    t.text "decision_note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["employee_id", "status"], name: "index_leave_requests_on_employee_id_and_status"
+    t.index ["employee_id"], name: "index_leave_requests_on_employee_id"
+    t.index ["start_date"], name: "index_leave_requests_on_start_date"
   end
 
   create_table "paye_bands", force: :cascade do |t|
@@ -89,8 +111,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_115505) do
     t.decimal "total_net", precision: 15, scale: 2, default: "0.0"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.date "cutoff_date"
+    t.date "payment_date"
+    t.integer "submitted_by_id"
+    t.datetime "submitted_at"
+    t.integer "approved_by_id"
+    t.datetime "approved_at"
+    t.integer "rejected_by_id"
+    t.datetime "rejected_at"
+    t.text "rejection_reason"
     t.index ["period_year", "period_month"], name: "index_payroll_runs_on_period_year_and_period_month", unique: true
     t.index ["status"], name: "index_payroll_runs_on_status"
+  end
+
+  create_table "payroll_settings", force: :cascade do |t|
+    t.integer "default_cutoff_day", default: 25, null: false
+    t.integer "default_payment_day", default: 28, null: false
+    t.string "currency", default: "ZMW", null: false
+    t.boolean "require_maker_checker", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "payslips", force: :cascade do |t|
@@ -148,13 +188,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_115505) do
     t.string "email_address", null: false
     t.string "password_digest", null: false
     t.string "role", default: "admin", null: false
-    t.bigint "tenant_id", null: false
+    t.bigint "tenant_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "active", default: true, null: false
+    t.string "reset_password_token"
+    t.datetime "reset_password_sent_at"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
+    t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["tenant_id"], name: "index_users_on_tenant_id"
   end
 
+  add_foreign_key "leave_requests", "employees"
   add_foreign_key "payslips", "employees"
   add_foreign_key "payslips", "payroll_runs"
   add_foreign_key "users", "tenants"

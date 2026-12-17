@@ -164,6 +164,29 @@
     </div>
   </div>
 
+<div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+  <h2 class="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">6. Employee Self-Service (Portal Access)</h2>
+  <p class="text-xs text-gray-500 mb-4">Give this employee a login to view their payslips and apply for leave.</p>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+    <div>
+      <%= form.label :email_address, "Portal Email Address", class: "block font-medium text-gray-700" %>
+      <%= form.email_field :email_address, class: input_class, placeholder: "e.g. john@acme.zm" %>
+    </div>
+    <div>
+      <%= form.label :password, "Set / Reset Password (min 8 chars)", class: "block font-medium text-gray-700" %>
+      <%= form.password_field :password, class: input_class, autocomplete: "new-password" %>
+    </div>
+    <div>
+      <%= form.label :password_confirmation, "Confirm Password", class: "block font-medium text-gray-700" %>
+      <%= form.password_field :password_confirmation, class: input_class, autocomplete: "new-password" %>
+    </div>
+    <div class="flex items-center mt-6">
+      <%= form.check_box :portal_active, class: "rounded border-gray-300" %>
+      <%= form.label :portal_active, "Enable Self-Service Portal", class: "ml-2 text-gray-700" %>
+    </div>
+  </div>
+</div>
+
   <div class="flex items-center space-x-4">
     <%= form.submit "Save Employee", class: "bg-indigo-600 text-white px-6 py-2 rounded shadow font-medium hover:bg-indigo-700 cursor-pointer" %>
     <%= link_to "Cancel", employees_path, class: "text-gray-600 hover:underline" %>

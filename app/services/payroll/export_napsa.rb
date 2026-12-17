@@ -2,6 +2,13 @@ require "csv"
 
 module Payroll
   class ExportNapsa
+    HEADERS = [
+      "Account Number", "Year", "Month", "SSN", "NRC",
+      "Surname", "First Name", "Other Names",
+      "Date of Birth (DDMMYYYY)", "Gross Pay",
+      "Employee Share", "Employer Share"
+    ].freeze
+
     def self.call(payroll_run, tenant)
       new(payroll_run, tenant).call
     end
@@ -12,11 +19,12 @@ module Payroll
     end
 
     def call
-      CSV.generate do |csv|
-        # NO HEADERS for iCARE upload
+      CSV.generate(headers: true) do |csv|
+        csv << HEADERS
+
         @payroll_run.payslips.includes(:employee).each do |payslip|
           emp = payslip.employee
-          names = emp.first_name.split(" ", 2) # Basic split, assuming first name is first word
+          names = emp.first_name.split(" ", 2)
           surname = emp.last_name
           first_name = names[0]
           other_names = names[1] || ""

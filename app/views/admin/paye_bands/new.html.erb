@@ -1,0 +1,38 @@
+<div class="max-w-4xl mx-auto py-8 px-4">
+  <h1 class="text-2xl font-bold text-gray-800 mb-6">New PAYE Band Set</h1>
+
+  <%= form_with(url: admin_paye_bands_path, local: true, class: "bg-white p-6 rounded-lg shadow border border-gray-200 space-y-6 text-sm") do |f| %>
+    <div>
+      <label class="block font-medium text-gray-700">Effective From (Date)</label>
+      <input type="date" name="effective_from" value="<%= @effective_from %>" required class="mt-1 rounded border border-gray-300 px-3 py-2">
+      <p class="text-xs text-gray-500 mt-1">Previous open bands will be automatically closed the day before this date.</p>
+    </div>
+
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-3 py-2 text-left">Band</th>
+          <th class="px-3 py-2">Lower Bound</th>
+          <th class="px-3 py-2">Upper Bound (blank = above)</th>
+          <th class="px-3 py-2">Rate (0.00–1.00 or %)</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        <% @bands.each_with_index do |b, i| %>
+          <tr>
+            <td class="px-3 py-2"><%= b[:band_order] %></td>
+            <td class="px-3 py-2"><input type="number" step="0.01" name="bands[<%= i %>][lower_bound]" value="<%= b[:lower_bound] %>" class="w-full rounded border border-gray-300 px-2 py-1"></td>
+            <td class="px-3 py-2"><input type="number" step="0.01" name="bands[<%= i %>][upper_bound]" value="<%= b[:upper_bound] %>" class="w-full rounded border border-gray-300 px-2 py-1"></td>
+            <td class="px-3 py-2"><input type="number" step="0.0001" name="bands[<%= i %>][rate]" value="<%= b[:rate] %>" class="w-full rounded border border-gray-300 px-2 py-1"></td>
+            <input type="hidden" name="bands[<%= i %>][band_order]" value="<%= b[:band_order] %>">
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+
+    <div>
+      <input type="submit" value="Save PAYE Bands" class="bg-indigo-600 text-white px-6 py-2 rounded shadow font-medium hover:bg-indigo-700 cursor-pointer">
+      <%= link_to "Cancel", admin_paye_bands_path, class: "ml-4 text-gray-600 hover:underline" %>
+    </div>
+  <% end %>
+</div>

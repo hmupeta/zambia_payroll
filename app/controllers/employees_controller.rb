@@ -54,7 +54,8 @@ class EmployeesController < ApplicationController
   private
 
   def set_tenant
-    @tenant = Tenant.find_by(subdomain: Apartment::Tenant.current) || Tenant.first
+    current_subdomain = Apartment::Tenant.current
+    @tenant = Tenant.find_by(subdomain: current_subdomain) || Tenant.first
   end
 
   def set_employee
@@ -71,7 +72,8 @@ class EmployeesController < ApplicationController
       :basic_salary, :housing_allowance, :transport_allowance, :other_allowances,
       :overtime, :bonus, :disabled, :status, :hire_date, :termination_date,
       :bank_name, :bank_branch, :bank_account_number,
-      :next_of_kin_name, :next_of_kin_relationship, :next_of_kin_phone, :dependants_count
+      :next_of_kin_name, :next_of_kin_relationship, :next_of_kin_phone, :dependants_count,
+      :email_address, :password, :password_confirmation, :portal_active
     )
   end
 end
