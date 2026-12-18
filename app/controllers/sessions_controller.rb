@@ -15,7 +15,7 @@ class SessionsController < ApplicationController
 
     if user&.authenticate(password)
       session[:user_id] = user.id
-      redirect_to user.system_admin? ? admin_paye_bands_path : payroll_runs_path,
+      redirect_to user.system_admin? ? admin_paye_bands_path : dashboard_path,
                   notice: "Welcome back, #{user.name}."
     else
       flash.now[:alert] = "Invalid email or password."

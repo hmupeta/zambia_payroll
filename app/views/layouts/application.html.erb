@@ -39,6 +39,7 @@
         <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
           <div class="flex items-center space-x-5">
             <span class="font-bold text-lg"><%= @tenant&.name || "Zambia Payroll SaaS" %></span>
+            <%= link_to "Dashboard", dashboard_path, class: "hover:text-indigo-200 text-sm font-medium" %>
             <% if current_user && !current_user.system_admin? %>
               <%= link_to "Payroll Runs", payroll_runs_path, class: "hover:text-indigo-200 text-sm font-medium" %>
               <%= link_to "Payroll Settings", payroll_settings_path, class: "hover:text-indigo-200 text-sm font-medium" %>
@@ -46,6 +47,7 @@
               <%= link_to "Filings", statutory_filings_path, class: "hover:text-indigo-200 text-sm font-medium" %>
               <%= link_to "Disbursements", disbursement_batches_path, class: "hover:text-indigo-200 text-sm font-medium" %>
               <%= link_to "Reports", reports_path, class: "hover:text-indigo-200 text-sm font-medium" %>
+              <% if current_user.can_approve_payroll? %><%= link_to "Audit", audit_events_path, class: "hover:text-indigo-200 text-sm font-medium" %><% end %>
               <% if current_user.can_manage_users? %>
                 <%= link_to "Users", users_path, class: "hover:text-indigo-200 text-sm font-medium" %>
               <% end %>

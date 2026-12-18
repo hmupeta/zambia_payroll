@@ -1,0 +1,147 @@
+<div class="max-w-6xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Operations Dashboard</h1>
+      <p class="text-sm text-gray-500"><%= @tenant.name %> — approvals, filings, disbursements, variance in one view.</p>
+    </div>
+    <div class="flex gap-2">
+      <%= link_to "Payroll Runs", payroll_runs_path, class: "bg-indigo-600 text-white px-3 py-2 rounded text-xs font-medium hover:bg-indigo-700" %>
+      <%= link_to "Audit Log", audit_events_path, class: "border border-gray-300 bg-white text-gray-700 px-3 py-2 rounded text-xs font-medium" %>
+    </div>
+  </div>
+
+  <!-- Row 1: alerts -->
+  <div class="grid md:grid-cols-2 gap-4 mb-6">
+    <div class="bg-white p-5 rounded-lg shadow border <%= @overdue_filings.any? ? 'border-red-300' : 'border-gray-200' %>">
+      <h2 class="text-xs uppercase tracking-wide font-bold <%= @overdue_filings.any? ? 'text-red-700' : 'text-gray-600' %> mb-2">Statutory Filings</h2>
+      <% if @overdue_filings.any? %>
+        <p class="text-2xl font-black text-red-700"><%= @overdue_filings.size %> <span class="text-sm font-normal text-red-500">overdue</span></p>
+        <ul class="mt-2 text-xs text-red-700 space-y-1">
+          <% @overdue_filings.first(3).each do |f| %>
+            <li><%= f.label %> — due <%= f.due_date %></li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-green-700 font-semibold">All filings on track.</p>
+      <% end %>
+      <% if @upcoming_filings.any? %>
+        <p class="text-xs text-gray-500 mt-2"><%= @upcoming_filings.size %> due in next 14 days.</p>
+      <% end %>
+      <div class="mt-3"><%= link_to "Open Filing Calendar →", statutory_filings_path, class: "text-xs text-indigo-600 hover:underline font-medium" %></div>
+    </div>
+
+    <div class="bg-white p-5 rounded-lg shadow border <%= @pending_payroll_runs.any? ? 'border-amber-300' : 'border-gray-200' %>">
+      <h2 class="text-xs uppercase tracking-wide font-bold <%= @pending_payroll_runs.any? ? 'text-amber-700' : 'text-gray-600' %> mb-2">Payroll Approvals Pending</h2>
+      <% if @pending_payroll_runs.any? %>
+        <p class="text-2xl font-black text-amber-700"><%= @pending_payroll_runs.size %></p>
+        <ul class="mt-2 text-xs text-gray-600 space-y-1">
+          <% @pending_payroll_runs.first(3).each do |r| %>
+            <li>
+              <%= link_to "#{r.period_year}/#{r.period_month.to_s.rjust(2, '0')} (Net ZMW #{number_to_currency(r.total_net, unit: '')})", payroll_run_path(r), class: "text-indigo-600 hover:underline" %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-gray-500">No payroll runs awaiting approval.</p>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Row 2: HR queues -->
+  <div class="grid md:grid-cols-2 gap-4 mb-6">
+    <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+      <h2 class="text-xs uppercase tracking-wide font-bold text-gray-600 mb-2">Leave & Profile Queues</h2>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <p class="text-gray-500">Leave pending</p>
+          <p class="text-xl font-black text-amber-700"><%= @pending_leave_requests.size %></p>
+          <%= link_to "Open Leave Queue →", leave_requests_path, class: "text-indigo-600 hover:underline" %>
+        </div>
+        <div>
+          <p class="text-gray-500">Profile changes pending</p>
+          <p class="text-xl font-black text-amber-700"><%= @pending_profile_changes.size %></p>
+          <%= link_to "Open Profile Changes →", profile_change_requests_path, class: "text-indigo-600 hover:underline" %>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+      <h2 class="text-xs uppercase tracking-wide font-bold text-gray-600 mb-2">Disbursements</h2>
+      <% if @batch_status_counts.empty? %>
+        <p class="text-xs text-gray-500">No batches yet.</p>
+      <% else %>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <% @batch_status_counts.each do |status, count| %>
+            <span class="px-2 py-1 rounded border text-[11px] font-semibold uppercase
+              <%= status == 'paid' ? 'bg-green-100 text-green-800 border-green-300' :
+                  status == 'partially_paid' ? 'bg-amber-100 text-amber-800 border-amber-300' :
+                  status == 'failed' ? 'bg-red-100 text-red-700 border-red-300' :
+                  'bg-gray-100 text-gray-700 border-gray-300' %>">
+              <%= status.humanize %>: <%= count %>
+            </span>
+          <% end %>
+        </div>
+      <% end %>
+      <div class="mt-3"><%= link_to "Open Disbursements →", disbursement_batches_path, class: "text-xs text-indigo-600 hover:underline font-medium" %></div>
+    </div>
+  </div>
+
+  <!-- Row 3: Reconciliation + Variance -->
+  <% if @latest_approved_run %>
+    <div class="bg-white p-5 rounded-lg shadow border border-gray-200 mb-6">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="text-xs uppercase tracking-wide font-bold text-gray-600">
+          Latest Approved Run — <%= @latest_approved_run.period_year %> / <%= @latest_approved_run.period_month.to_s.rjust(2, '0') %>
+        </h2>
+        <%= link_to "Open Run →", payroll_run_path(@latest_approved_run), class: "text-xs text-indigo-600 hover:underline font-medium" %>
+      </div>
+
+      <% if @reconciliation_ok %>
+        <p class="text-sm text-green-700 font-semibold">✓ Reconciliation OK — run total, payslip sum, and disbursement batch sums match.</p>
+      <% else %>
+        <p class="text-sm text-red-700 font-semibold">⚠ Reconciliation mismatch detected. Check payslip sum vs. run total vs. batch line sum.</p>
+      <% end %>
+    </div>
+
+    <div class="bg-white p-5 rounded-lg shadow border <%= @variance_lines.any? ? 'border-amber-300' : 'border-gray-200' %>">
+      <h2 class="text-xs uppercase tracking-wide font-bold <%= @variance_lines.any? ? 'text-amber-700' : 'text-gray-600' %> mb-3">
+        Variance Alerts — net pay change ≥ 20% vs. previous run
+      </h2>
+
+      <% if @variance_lines.any? %>
+        <table class="w-full text-xs">
+          <thead class="text-gray-500 border-b">
+            <tr>
+              <th class="text-left py-1.5">Employee</th>
+              <th class="text-right py-1.5">Previous</th>
+              <th class="text-right py-1.5">Current</th>
+              <th class="text-right py-1.5">Delta</th>
+              <th class="text-right py-1.5">%</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <% @variance_lines.each do |l| %>
+              <tr>
+                <td class="py-2 font-medium text-gray-800"><%= l.employee_name %></td>
+                <td class="py-2 text-right text-gray-600"><%= l.previous_net ? number_to_currency(l.previous_net, unit: '') : '—' %></td>
+                <td class="py-2 text-right text-gray-800 font-semibold"><%= number_to_currency(l.current_net, unit: '') %></td>
+                <td class="py-2 text-right font-semibold <%= l.delta.to_d >= 0 ? 'text-green-700' : 'text-red-700' %>">
+                  <%= number_to_currency(l.delta, unit: '') %>
+                </td>
+                <td class="py-2 text-right <%= l.delta_pct.to_f.abs >= 20 ? 'text-amber-700 font-bold' : 'text-gray-600' %>">
+                  <%= l.delta_pct ? "#{l.delta_pct}%" : 'new' %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% else %>
+        <p class="text-sm text-gray-500">No variance alerts — all net pay changes are within 20%.</p>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="bg-white p-5 rounded-lg shadow border border-gray-200 text-sm text-gray-500">
+      No approved payroll runs yet. Approve a run to see reconciliation and variance.
+    </div>
+  <% end %>
+</div>

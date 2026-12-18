@@ -1,4 +1,5 @@
 class ApplicationController < ActionController::Base
+  include Auditable
   helper_method :current_user, :current_tenant, :current_employee, :apex_root_url
 
   private

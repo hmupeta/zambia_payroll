@@ -22,6 +22,7 @@ module My
     def create
       @leave_request = current_employee.leave_requests.new(leave_params.merge(status: "pending"))
       if @leave_request.save
+        Notifications.dispatch(:leave_submitted, leave_request: @leave_request)
         redirect_to my_leave_requests_path, notice: "Leave request submitted for approval."
       else
         @balance = Hr::LeaveBalance.call(current_employee)

@@ -73,6 +73,7 @@ class PayrollRunsController < ApplicationController
     end
 
     @payroll_run.submit_for_approval!(current_user)
+    Notifications.dispatch(:payroll_submitted, payroll_run: @payroll_run, actor: current_user)
     redirect_to payroll_run_path(@payroll_run), notice: "Payroll submitted for manager approval."
   end
 
@@ -97,6 +98,7 @@ class PayrollRunsController < ApplicationController
 
     begin
       @payroll_run.reject!(current_user, params[:reason].presence || "Rejected by manager")
+    Notifications.dispatch(:payroll_rejected, payroll_run: @payroll_run, actor: current_user, reason: params[:reason])
       redirect_back fallback_location: payroll_run_path(@payroll_run),
                     alert: "Payroll rejected and returned for correction."
     rescue ArgumentError => e

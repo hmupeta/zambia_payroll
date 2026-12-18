@@ -18,6 +18,7 @@ module My
         payload: payload,
         status: "pending"
       )
+      Notifications.dispatch(:profile_change_submitted, request: current_employee.profile_change_requests.last)
       redirect_to my_profile_path, notice: "Bank detail update submitted for HR approval."
     end
   end

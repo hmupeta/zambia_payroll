@@ -24,6 +24,7 @@ class ProfileChangeRequestsController < ApplicationController
       reviewed_at: Time.current,
       review_note: params[:note].presence
     )
+    Notifications.dispatch(:profile_change_decided, request: @request)
     redirect_to profile_change_request_path(@request), notice: "Change request approved and applied."
   rescue StandardError => e
     redirect_to profile_change_request_path(@request), alert: "Could not apply change: #{e.message}"
@@ -40,6 +41,7 @@ class ProfileChangeRequestsController < ApplicationController
       reviewed_at: Time.current,
       review_note: params[:note].presence || "Rejected"
     )
+    Notifications.dispatch(:profile_change_decided, request: @request)
     redirect_to profile_change_request_path(@request), alert: "Change request rejected."
   end
 

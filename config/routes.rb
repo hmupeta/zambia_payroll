@@ -52,6 +52,8 @@ Rails.application.routes.draw do
     end
   end
 
+  resources :audit_events, only: [:index]
+  get  "dashboard", to: "dashboard#show", as: :dashboard
   resources :employees do
     resources :documents, only: [:index] do
       collection do

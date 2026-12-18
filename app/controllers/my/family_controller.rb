@@ -17,6 +17,7 @@ module My
         payload: payload,
         status: "pending"
       )
+      Notifications.dispatch(:profile_change_submitted, request: current_employee.profile_change_requests.last)
       redirect_to my_family_path, notice: "Dependant addition submitted for HR approval."
     end
 
@@ -32,6 +33,7 @@ module My
         payload: payload,
         status: "pending"
       )
+      Notifications.dispatch(:profile_change_submitted, request: current_employee.profile_change_requests.last)
       redirect_to my_family_path, notice: "Dependant update submitted for HR approval."
     end
 
@@ -43,6 +45,7 @@ module My
         payload: {},
         status: "pending"
       )
+      Notifications.dispatch(:profile_change_submitted, request: current_employee.profile_change_requests.last)
       redirect_to my_family_path, notice: "Dependant removal submitted for HR approval."
     end
 
@@ -57,6 +60,7 @@ module My
         payload: payload,
         status: "pending"
       )
+      Notifications.dispatch(:profile_change_submitted, request: current_employee.profile_change_requests.last)
       redirect_to my_family_path, notice: "Contact update submitted for HR approval."
     end
   end

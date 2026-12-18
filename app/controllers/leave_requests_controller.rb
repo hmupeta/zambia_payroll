@@ -26,6 +26,7 @@ class LeaveRequestsController < ApplicationController
       decided_at: Time.current,
       decision_note: params[:note].presence
     )
+    Notifications.dispatch(:leave_decided, leave_request: @leave_request)
     redirect_to leave_request_path(@leave_request), notice: "Leave request approved."
   end
 
@@ -40,6 +41,7 @@ class LeaveRequestsController < ApplicationController
       decided_at: Time.current,
       decision_note: params[:note].presence || "Rejected"
     )
+    Notifications.dispatch(:leave_decided, leave_request: @leave_request)
     redirect_to leave_request_path(@leave_request), alert: "Leave request rejected."
   end
 

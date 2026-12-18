@@ -1,0 +1,9 @@
+<%= @title %>
+
+<% @lines.each do |line| %>
+<%= line.gsub(/<[^>]+>/, "") %>
+<% end %>
+
+<% if @link_text.present? && @link_url.present? %>
+<%= @link_text %>: <%= @link_url %>
+<% end %>
