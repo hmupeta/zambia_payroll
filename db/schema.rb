@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_095647) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_102512) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -26,6 +26,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_095647) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["employee_id"], name: "index_dependants_on_employee_id"
+  end
+
+  create_table "disbursement_batches", force: :cascade do |t|
+    t.bigint "payroll_run_id", null: false
+    t.string "bank_key", null: false
+    t.string "filename", null: false
+    t.string "file_sha256"
+    t.decimal "total_amount", precision: 15, scale: 2, default: "0.0", null: false
+    t.integer "line_count", default: 0, null: false
+    t.string "status", default: "generated", null: false
+    t.datetime "generated_at"
+    t.datetime "uploaded_at"
+    t.bigint "uploaded_by_id"
+    t.string "bank_reference"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["payroll_run_id", "bank_key"], name: "idx_batches_run_bank", unique: true
+    t.index ["payroll_run_id"], name: "index_disbursement_batches_on_payroll_run_id"
+  end
+
+  create_table "disbursement_lines", force: :cascade do |t|
+    t.bigint "disbursement_batch_id", null: false
+    t.bigint "payslip_id", null: false
+    t.string "beneficiary_name", null: false
+    t.string "account_number"
+    t.string "bank_name"
+    t.decimal "amount", precision: 12, scale: 2, null: false
+    t.string "reference", null: false
+    t.string "status", default: "pending", null: false
+    t.string "bank_txn_ref"
+    t.string "failure_reason"
+    t.datetime "paid_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["disbursement_batch_id"], name: "index_disbursement_lines_on_disbursement_batch_id"
+    t.index ["payslip_id"], name: "index_disbursement_lines_on_payslip_id"
+    t.index ["reference"], name: "index_disbursement_lines_on_reference", unique: true
+    t.index ["status"], name: "index_disbursement_lines_on_status"
   end
 
   create_table "employees", force: :cascade do |t|
@@ -155,6 +194,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_095647) do
     t.boolean "require_maker_checker", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "gl_mappings", default: {}, null: false
   end
 
   create_table "payslips", force: :cascade do |t|
@@ -261,6 +301,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_095647) do
   end
 
   add_foreign_key "dependants", "employees"
+  add_foreign_key "disbursement_batches", "payroll_runs"
+  add_foreign_key "disbursement_lines", "disbursement_batches"
+  add_foreign_key "disbursement_lines", "payslips"
   add_foreign_key "leave_requests", "employees"
   add_foreign_key "payslips", "employees"
   add_foreign_key "payslips", "payroll_runs"

@@ -74,6 +74,17 @@ Rails.application.routes.draw do
     end
   end
 
+  resources :disbursement_batches, only: [:index, :show] do
+    member do
+      post :mark_uploaded
+      get  :reconcile
+      post :reconcile_submit
+    end
+    collection do
+      get :statement_template
+    end
+  end
+
   resources :payroll_runs, only: [:index, :show, :create] do
     member do
       get  :export_zra
@@ -81,6 +92,7 @@ Rails.application.routes.draw do
       get  :export_nhima
       get  :export_bank
       get  :export_bank_for
+      get  :export_sage
       post :submit_for_approval
       post :approve
       post :reject

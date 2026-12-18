@@ -1,8 +1,9 @@
+require "digest"
 class PayrollRunsController < ApplicationController
   before_action :require_tenant_login!
   before_action :set_tenant
   before_action :set_payroll_run, only: [
-    :show, :export_zra, :export_napsa, :export_nhima, :export_bank, :export_bank_for,
+    :show, :export_zra, :export_napsa, :export_nhima, :export_bank, :export_bank_for, :export_sage,
     :submit_for_approval, :approve, :reject, :lock
   ]
   before_action :require_approved_for_export!, only: [
@@ -148,11 +149,27 @@ class PayrollRunsController < ApplicationController
       return redirect_to payroll_run_path(@payroll_run), alert: "No employees found for bank '#{bank_key}'."
     end
 
+    batch = Payroll::DisbursementBatchBuilder.call(
+      payroll_run: @payroll_run, bank_key: bank_key, tenant: @tenant
+    )
+
+    if batch.uploaded_at.present? || batch.status != "generated"
+      return redirect_to disbursement_batch_path(batch),
+                         alert: "Batch already uploaded/paid — re-download is disabled. Open the batch to reconcile."
+    end
+
     formatter = Payroll::BankFormatters.for(bank_key)
     csv_data = formatter.call(payslips, @tenant)
 
+    batch.update_columns(file_sha256: Digest::SHA256.hexdigest(csv_data), generated_at: Time.current)
+
+    send_data csv_data, filename: batch.filename, type: "text/csv"
+  end
+
+  def export_sage
+    csv_data = Payroll::ExportSageJournal.call(@payroll_run, @tenant)
     send_data csv_data,
-              filename: "#{bank_key.upcase}_SALARY_#{@payroll_run.period_year}_#{@payroll_run.period_month.to_s.rjust(2, '0')}.csv",
+              filename: "SAGE_JOURNAL_#{@payroll_run.period_year}_#{@payroll_run.period_month.to_s.rjust(2, '0')}.csv",
               type: "text/csv"
   end
 

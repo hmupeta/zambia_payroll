@@ -34,6 +34,7 @@
         <%= link_to "Download NAPSA", export_napsa_payroll_run_path(@payroll_run), class: "bg-blue-600 text-white px-3 py-2 rounded shadow hover:bg-blue-700 text-xs font-medium" %>
         <%= link_to "Download NHIMA", export_nhima_payroll_run_path(@payroll_run), class: "bg-purple-600 text-white px-3 py-2 rounded shadow hover:bg-purple-700 text-xs font-medium" %>
         <%= link_to "Download Bank File (All)", export_bank_payroll_run_path(@payroll_run), class: "bg-amber-600 text-white px-3 py-2 rounded shadow hover:bg-amber-700 text-xs font-medium" %>
+        <%= link_to "Download Sage Journal", export_sage_payroll_run_path(@payroll_run), class: "bg-slate-700 text-white px-3 py-2 rounded shadow hover:bg-slate-800 text-xs font-medium" %>
       <% end %>
 
       <% if current_user.can_run_payroll? && @payroll_run.submittable? %>

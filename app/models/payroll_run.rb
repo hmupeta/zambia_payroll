@@ -4,6 +4,7 @@ class PayrollRun < ApplicationRecord
   STATUSES = %w[draft processing pending_approval approved rejected completed failed locked].freeze
 
   has_many :payslips, dependent: :destroy
+  has_many :disbursement_batches, dependent: :destroy
 
   after_update :ensure_statutory_filings, if: -> { saved_change_to_status? && approved_or_locked? }
 

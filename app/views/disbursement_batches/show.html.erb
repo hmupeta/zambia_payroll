@@ -1,0 +1,103 @@
+<div class="max-w-6xl mx-auto py-8 px-4">
+  <div class="mb-4 flex justify-between items-center">
+    <%= link_to "← Back to Disbursements", disbursement_batches_path, class: "text-sm text-indigo-600 hover:underline font-medium" %>
+    <%= link_to "View Payroll Run", payroll_run_path(@batch.payroll_run), class: "text-sm text-indigo-600 hover:underline font-medium" %>
+  </div>
+
+  <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">
+        <%= @batch.bank_key.upcase %> Batch — <%= @batch.payroll_run.period_year %> / <%= @batch.payroll_run.period_month.to_s.rjust(2, '0') %>
+      </h1>
+      <p class="text-sm text-gray-500 mt-1">
+        <%= @batch.filename %> · <%= @batch.line_count %> employee(s) · total ZMW <%= number_to_currency(@batch.total_amount, unit: "") %>
+      </p>
+      <% if @batch.generated_at %>
+        <p class="text-xs text-gray-500 mt-1">Generated <%= @batch.generated_at.strftime("%d %b %Y %H:%M") %>
+          <% if @batch.uploaded_at %> · Uploaded <%= @batch.uploaded_at.strftime("%d %b %Y %H:%M") %><% end %>
+          <% if @batch.bank_reference %> · Bank ref <span class="font-mono"><%= @batch.bank_reference %></span><% end %>
+        </p>
+      <% end %>
+    </div>
+    <span class="text-xs font-semibold uppercase px-3 py-1 rounded-full border <%= @batch.badge_class %>"><%= @batch.status.humanize %></span>
+  </div>
+
+  <div class="grid md:grid-cols-3 gap-4 mb-6 text-sm">
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Paid Lines</p>
+      <p class="text-2xl font-black text-green-700 mt-1"><%= @batch.paid_lines.count %> <span class="text-sm font-normal text-gray-500">/ <%= @batch.line_count %></span></p>
+    </div>
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Failed Lines</p>
+      <p class="text-2xl font-black text-red-700 mt-1"><%= @batch.failed_lines.count %></p>
+    </div>
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Pending</p>
+      <p class="text-2xl font-black text-amber-700 mt-1"><%= @batch.pending_lines.count %></p>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="bg-white p-5 rounded-lg shadow border border-gray-200 mb-6">
+    <div class="flex flex-wrap gap-3 items-center">
+      <% if @batch.status == "generated" %>
+        <%= link_to "Re-download Bank CSV",
+              export_bank_for_payroll_run_path(@batch.payroll_run, bank: @batch.bank_key),
+              class: "bg-amber-600 text-white px-3 py-2 rounded shadow hover:bg-amber-700 text-xs font-medium" %>
+
+        <%= form_with(url: mark_uploaded_disbursement_batch_path(@batch), method: :post, local: true, class: "inline-flex items-center gap-2") do |f| %>
+          <%= f.text_field :bank_reference, placeholder: "Bank batch reference (optional)", class: "text-xs rounded border border-gray-300 px-2 py-1.5 w-56" %>
+          <%= f.submit "Mark Uploaded to Bank", class: "bg-indigo-600 text-white px-3 py-2 rounded shadow hover:bg-indigo-700 text-xs font-medium cursor-pointer" %>
+        <% end %>
+      <% end %>
+
+      <%= link_to "Reconcile Bank Statement",
+            reconcile_disbursement_batch_path(@batch),
+            class: "bg-emerald-600 text-white px-3 py-2 rounded shadow hover:bg-emerald-700 text-xs font-medium" %>
+    </div>
+    <% if @batch.status != "generated" %>
+      <p class="text-xs text-gray-500 mt-2">
+        Batch has been marked uploaded. Re-download is disabled. Use **Reconcile Bank Statement** to confirm which lines were paid or failed.
+      </p>
+    <% end %>
+  </div>
+
+  <!-- Lines table -->
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Reference</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Beneficiary</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Account</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Amount</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Bank Ref / Reason</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @lines.each do |l| %>
+          <tr class="<%= l.status == 'failed' ? 'bg-red-50/50' : l.status == 'paid' ? 'bg-green-50/30' : '' %>">
+            <td class="px-4 py-3 font-mono text-xs text-gray-600"><%= l.reference %></td>
+            <td class="px-4 py-3 font-medium text-gray-900"><%= l.beneficiary_name %></td>
+            <td class="px-4 py-3 text-xs text-gray-600"><%= l.bank_name %> · <%= l.account_number %></td>
+            <td class="px-4 py-3 text-right font-medium"><%= number_to_currency(l.amount, unit: "") %></td>
+            <td class="px-4 py-3">
+              <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded
+                <%= l.status == 'paid' ? 'bg-green-100 text-green-800' : l.status == 'failed' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600' %>">
+                <%= l.status %>
+              </span>
+            </td>
+            <td class="px-4 py-3 text-xs text-gray-600">
+              <% if l.status == 'failed' %>
+                <span class="text-red-700"><%= l.failure_reason.presence || "—" %></span>
+              <% else %>
+                <span class="font-mono"><%= l.bank_txn_ref.presence || "—" %></span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>
