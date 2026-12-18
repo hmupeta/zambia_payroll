@@ -13,6 +13,7 @@ class Tenant < ApplicationRecord
     message: "must start with a lowercase letter and contain only lowercase letters, digits, and underscores"
   }
   validates :status, inclusion: { in: STATUSES }
+  validates :wcfcb_rate, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 0.1 }, allow_nil: true
 
   after_create_commit :provision_tenant_schema
 

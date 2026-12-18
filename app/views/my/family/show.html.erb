@@ -1,0 +1,95 @@
+<div class="max-w-5xl mx-auto py-8 px-4">
+  <h1 class="text-2xl font-bold text-gray-800 mb-1">Family & Dependants</h1>
+  <p class="text-sm text-gray-500 mb-6">Spouse, children, next-of-kin and bank details. All updates require HR approval.</p>
+
+  <div class="grid md:grid-cols-2 gap-6 mb-8">
+    <!-- Dependants -->
+    <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+      <h2 class="font-bold text-gray-800 mb-3">Dependants / Children</h2>
+
+      <% if @dependants.any? %>
+        <ul class="divide-y divide-gray-100 text-sm">
+          <% @dependants.each do |d| %>
+            <li class="py-2 flex justify-between items-start">
+              <div>
+                <p class="font-medium text-gray-900"><%= d.full_name %> <span class="text-xs text-gray-500">(<%= d.relationship.humanize %>)</span></p>
+                <p class="text-xs text-gray-500">DOB: <%= d.date_of_birth || "—" %> · NHIMA: <%= d.nhima_beneficiary? ? "Yes" : "No" %></p>
+              </div>
+              <div class="text-xs text-right space-x-2">
+                <%= button_to "Request Remove", destroy_dependant_request_my_family_path(id: d.id), method: :post, class: "text-red-600 hover:underline bg-transparent border-0 p-0 cursor-pointer", data: { turbo_confirm: "Request removal of #{d.full_name}?" } %>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-gray-500">No dependants recorded yet.</p>
+      <% end %>
+
+      <hr class="my-4">
+
+      <h3 class="font-semibold text-gray-800 text-sm mb-2">Request to Add a Dependant</h3>
+      <%= form_with(url: create_dependant_request_my_family_path, local: true, class: "space-y-2 text-xs") do |f| %>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" name="dependant[full_name]" placeholder="Full name" required class="rounded border border-gray-300 px-2 py-1">
+          <select name="dependant[relationship]" class="rounded border border-gray-300 px-2 py-1">
+            <% Dependant::RELATIONSHIPS.each do |rel| %>
+              <option value="<%= rel %>"><%= rel.humanize %></option>
+            <% end %>
+          </select>
+          <input type="date" name="dependant[date_of_birth]" class="rounded border border-gray-300 px-2 py-1">
+          <input type="text" name="dependant[nrc_or_id]" placeholder="Birth cert / NRC" class="rounded border border-gray-300 px-2 py-1">
+        </div>
+        <label class="inline-flex items-center gap-2 text-gray-700">
+          <input type="checkbox" name="dependant[nhima_beneficiary]" value="1" class="rounded">
+          NHIMA beneficiary
+        </label>
+        <button type="submit" class="bg-emerald-600 text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-emerald-700">Submit for HR Approval</button>
+      <% end %>
+    </div>
+
+    <!-- Next of Kin / Contact -->
+    <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+      <h2 class="font-bold text-gray-800 mb-3">Next of Kin & Contact</h2>
+      <p class="text-xs text-gray-500 mb-3">
+        Current: <%= @employee.next_of_kin_name.presence || "—" %> (<%= @employee.next_of_kin_relationship.presence || "—" %>) · <%= @employee.next_of_kin_phone.presence || "—" %>
+      </p>
+
+      <%= form_with(url: create_contact_request_my_family_path, local: true, class: "space-y-2 text-xs") do |f| %>
+        <input type="text" name="contact[next_of_kin_name]" value="<%= @employee.next_of_kin_name %>" placeholder="Next of kin name" class="w-full rounded border border-gray-300 px-2 py-1">
+        <input type="text" name="contact[next_of_kin_relationship]" value="<%= @employee.next_of_kin_relationship %>" placeholder="Relationship" class="w-full rounded border border-gray-300 px-2 py-1">
+        <input type="text" name="contact[next_of_kin_phone]" value="<%= @employee.next_of_kin_phone %>" placeholder="Phone" class="w-full rounded border border-gray-300 px-2 py-1">
+        <input type="text" name="contact[residential_address]" value="<%= @employee.residential_address %>" placeholder="Residential address" class="w-full rounded border border-gray-300 px-2 py-1">
+        <button type="submit" class="bg-emerald-600 text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-emerald-700">Submit Contact Update</button>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Request history -->
+  <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+    <h2 class="font-bold text-gray-800 mb-3">My Change Requests</h2>
+    <% if @change_requests.any? %>
+      <table class="w-full text-xs">
+        <thead class="text-gray-500 border-b">
+          <tr>
+            <th class="text-left py-2">Request</th>
+            <th class="text-left py-2">Status</th>
+            <th class="text-left py-2">Note</th>
+            <th class="text-left py-2">Submitted</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% @change_requests.each do |cr| %>
+            <tr>
+              <td class="py-2"><%= cr.summary %></td>
+              <td class="py-2 uppercase font-semibold"><%= cr.status %></td>
+              <td class="py-2 text-gray-500"><%= cr.review_note.presence || "—" %></td>
+              <td class="py-2 text-gray-500"><%= cr.created_at.strftime("%d %b %Y %H:%M") %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <p class="text-sm text-gray-500">No change requests submitted yet.</p>
+    <% end %>
+  </div>
+</div>

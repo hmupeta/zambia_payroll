@@ -1,0 +1,39 @@
+<div class="max-w-xl mx-auto py-8 px-4">
+  <h1 class="text-2xl font-bold text-gray-800 mb-1">Edit Payroll Settings</h1>
+  <p class="text-sm text-gray-500 mb-6">Restricted to Payroll Manager (Org Admin).</p>
+
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+    <%= form_with(model: @setting, url: payroll_settings_path, method: :patch, local: true, class: "space-y-4 text-sm") do |f| %>
+      <% if @setting.errors.any? %>
+        <div class="bg-red-50 border border-red-400 text-red-800 p-3 rounded text-xs">
+          <%= @setting.errors.full_messages.to_sentence %>
+        </div>
+      <% end %>
+
+      <div>
+        <%= f.label :default_cutoff_day, "Default Cutoff Day (1–28)", class: "block font-medium text-gray-700" %>
+        <%= f.number_field :default_cutoff_day, min: 1, max: 28, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+
+      <div>
+        <%= f.label :default_payment_day, "Default Payment Day (1–28)", class: "block font-medium text-gray-700" %>
+        <%= f.number_field :default_payment_day, min: 1, max: 28, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+
+      <div>
+        <%= f.label :currency, class: "block font-medium text-gray-700" %>
+        <%= f.text_field :currency, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <%= f.check_box :require_maker_checker, class: "rounded border-gray-300" %>
+        <%= f.label :require_maker_checker, "Require Maker-Checker approval before locking payroll", class: "text-gray-700" %>
+      </div>
+
+      <div class="pt-2">
+        <%= f.submit "Save Settings", class: "bg-indigo-600 text-white px-5 py-2 rounded shadow font-medium hover:bg-indigo-700 cursor-pointer" %>
+        <%= link_to "Cancel", payroll_settings_path, class: "ml-4 text-gray-600 hover:underline" %>
+      </div>
+    <% end %>
+  </div>
+</div>

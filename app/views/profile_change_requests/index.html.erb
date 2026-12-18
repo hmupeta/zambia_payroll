@@ -1,0 +1,43 @@
+<div class="max-w-5xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-1">
+    <h1 class="text-2xl font-bold text-gray-800">Profile & Family Change Requests</h1>
+    <span class="text-xs bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-1 rounded-full font-semibold">
+      <%= @pending_count %> pending
+    </span>
+  </div>
+  <p class="text-sm text-gray-500 mb-6">Employee-submitted bank, dependant, and contact updates awaiting HR approval.</p>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left text-gray-500">Employee</th>
+          <th class="px-4 py-3 text-left text-gray-500">Request</th>
+          <th class="px-4 py-3 text-left text-gray-500">Status</th>
+          <th class="px-4 py-3 text-left text-gray-500">Submitted</th>
+          <th class="px-4 py-3 text-right text-gray-500">Action</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        <% @requests.each do |cr| %>
+          <tr>
+            <td class="px-4 py-3 font-medium text-gray-900"><%= cr.employee.full_name %></td>
+            <td class="px-4 py-3 text-gray-700"><%= cr.summary %></td>
+            <td class="px-4 py-3">
+              <span class="text-xs font-semibold uppercase px-2 py-0.5 rounded <%= cr.status == 'approved' ? 'bg-green-100 text-green-800' : cr.status == 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700' %>">
+                <%= cr.status %>
+              </span>
+            </td>
+            <td class="px-4 py-3 text-xs text-gray-500"><%= cr.created_at.strftime("%d %b %Y %H:%M") %></td>
+            <td class="px-4 py-3 text-right">
+              <%= link_to "Review Details →", profile_change_request_path(cr), class: "text-indigo-600 hover:underline font-medium text-xs" %>
+            </td>
+          </tr>
+        <% end %>
+        <% if @requests.empty? %>
+          <tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">No change requests yet.</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

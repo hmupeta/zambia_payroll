@@ -1,7 +1,7 @@
-<div class="max-w-3xl mx-auto py-8 px-4">
+<div class="max-w-4xl mx-auto py-8 px-4">
   <h1 class="text-2xl font-bold text-gray-800 mb-6">My Profile</h1>
 
-  <div class="grid md:grid-cols-2 gap-6 text-sm">
+  <div class="grid md:grid-cols-2 gap-6 text-sm mb-6">
     <div class="bg-white p-6 rounded-lg shadow border border-gray-200 space-y-2">
       <h2 class="font-semibold text-gray-800 border-b pb-2 mb-3">Personal & Statutory</h2>
       <p><strong>Name:</strong> <%= @employee.full_name %></p>
@@ -27,5 +27,61 @@
     </div>
   </div>
 
-  <p class="text-xs text-gray-500 mt-4">Need to update your details? Contact your HR / Payroll team.</p>
+  <!-- Request Bank Detail Update -->
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200 text-sm mb-6">
+    <h2 class="font-semibold text-gray-800 border-b pb-2 mb-3">Request Bank Detail Update (HR Approval Required)</h2>
+    <p class="text-xs text-gray-500 mb-4">
+      For security, bank changes cannot be applied immediately. Submit your new bank details below; HR / Payroll Manager will review and approve before the next payroll run.
+    </p>
+
+    <%= form_with(url: create_bank_request_my_profile_path, local: true, class: "grid md:grid-cols-3 gap-3 text-xs") do |f| %>
+      <div>
+        <label class="block font-medium text-gray-700">Bank Name</label>
+        <input type="text" name="bank[bank_name]" value="<%= @employee.bank_name %>" placeholder="e.g. First National Bank (FNB)" required class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+      </div>
+      <div>
+        <label class="block font-medium text-gray-700">Branch</label>
+        <input type="text" name="bank[bank_branch]" value="<%= @employee.bank_branch %>" placeholder="e.g. Lusaka" required class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+      </div>
+      <div>
+        <label class="block font-medium text-gray-700">Account Number</label>
+        <input type="text" name="bank[bank_account_number]" value="<%= @employee.bank_account_number %>" placeholder="e.g. 0123456789" required class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+      </div>
+      <div class="md:col-span-3">
+        <button type="submit" class="bg-emerald-600 text-white px-4 py-2 rounded shadow text-xs font-medium hover:bg-emerald-700">
+          Submit Bank Update for Approval
+        </button>
+        <%= link_to "Also update Dependants / Next of Kin →", my_family_path, class: "ml-4 text-indigo-600 hover:underline text-xs font-medium" %>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- My recent requests -->
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200 text-sm">
+    <h2 class="font-semibold text-gray-800 border-b pb-2 mb-3">My Recent Change Requests</h2>
+    <% if @change_requests.any? %>
+      <table class="w-full text-xs">
+        <thead class="text-gray-500 border-b">
+          <tr>
+            <th class="text-left py-2">Request</th>
+            <th class="text-left py-2">Status</th>
+            <th class="text-left py-2">HR Note</th>
+            <th class="text-left py-2">Submitted</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% @change_requests.each do |cr| %>
+            <tr>
+              <td class="py-2"><%= cr.summary %></td>
+              <td class="py-2 uppercase font-semibold"><%= cr.status %></td>
+              <td class="py-2 text-gray-500"><%= cr.review_note.presence || "—" %></td>
+              <td class="py-2 text-gray-500"><%= cr.created_at.strftime("%d %b %Y %H:%M") %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <p class="text-xs text-gray-500">No requests submitted yet.</p>
+    <% end %>
+  </div>
 </div>

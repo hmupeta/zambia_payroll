@@ -5,6 +5,9 @@ class PayrollRunsController < ApplicationController
     :show, :export_zra, :export_napsa, :export_nhima, :export_bank, :export_bank_for,
     :submit_for_approval, :approve, :reject, :lock
   ]
+  before_action :require_approved_for_export!, only: [
+    :export_zra, :export_napsa, :export_nhima, :export_bank, :export_bank_for
+  ]
 
   def index
     @payroll_runs = PayrollRun.order(period_year: :desc, period_month: :desc)
@@ -41,7 +44,7 @@ class PayrollRunsController < ApplicationController
     if @payroll_run.save
       if Rails.env.development?
         PayrollRunJob.perform_now(@tenant.subdomain, @payroll_run.id)
-        redirect_to payroll_run_path(@payroll_run), notice: "Payroll calculated and sent for approval."
+        redirect_to payroll_run_path(@payroll_run), notice: "Payroll calculated. Awaiting Payroll Manager approval."
       else
         PayrollRunJob.perform_later(@tenant.subdomain, @payroll_run.id)
         redirect_to payroll_run_path(@payroll_run), notice: "Payroll run started. Refresh shortly."
@@ -78,9 +81,10 @@ class PayrollRunsController < ApplicationController
 
     begin
       @payroll_run.approve!(current_user)
-      redirect_to payroll_run_path(@payroll_run), notice: "Payroll approved and locked."
+      redirect_back fallback_location: payroll_run_path(@payroll_run),
+                    notice: "Payroll approved and locked. Exports are now unlocked."
     rescue ArgumentError => e
-      redirect_to payroll_run_path(@payroll_run), alert: e.message
+      redirect_back fallback_location: payroll_run_path(@payroll_run), alert: e.message
     end
   end
 
@@ -89,13 +93,18 @@ class PayrollRunsController < ApplicationController
       return redirect_to payroll_run_path(@payroll_run), alert: "Only a Payroll Manager can reject payroll."
     end
 
-    @payroll_run.reject!(current_user, params[:reason].presence || "Rejected by manager")
-    redirect_to payroll_run_path(@payroll_run), alert: "Payroll rejected and returned for correction."
+    begin
+      @payroll_run.reject!(current_user, params[:reason].presence || "Rejected by manager")
+      redirect_back fallback_location: payroll_run_path(@payroll_run),
+                    alert: "Payroll rejected and returned for correction."
+    rescue ArgumentError => e
+      redirect_back fallback_location: payroll_run_path(@payroll_run), alert: e.message
+    end
   end
 
   def lock
     unless current_user.can_approve_payroll?
-      return redirect_to payroll_run_path(@payroll_run), alert: "Use the approval action."
+      return redirect_to payroll_run_path(@payroll_run), alert: "Only a Payroll Manager can lock payroll."
     end
 
     @payroll_run.lock!
@@ -148,6 +157,13 @@ class PayrollRunsController < ApplicationController
   end
 
   private
+
+  def require_approved_for_export!
+    return if @payroll_run.exportable?
+
+    redirect_to payroll_run_path(@payroll_run),
+                alert: "Exports are locked. This payroll run must be approved and locked by a Payroll Manager first."
+  end
 
   def set_tenant
     current_subdomain = Apartment::Tenant.current

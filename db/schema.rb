@@ -10,9 +10,23 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_101242) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_095647) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "dependants", force: :cascade do |t|
+    t.bigint "employee_id", null: false
+    t.string "full_name", null: false
+    t.string "relationship", default: "child", null: false
+    t.date "date_of_birth"
+    t.string "gender"
+    t.string "nrc_or_id"
+    t.string "phone"
+    t.boolean "nhima_beneficiary", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["employee_id"], name: "index_dependants_on_employee_id"
+  end
 
   create_table "employees", force: :cascade do |t|
     t.string "first_name", null: false
@@ -58,11 +72,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_101242) do
     t.string "email_address"
     t.string "password_digest"
     t.boolean "portal_active", default: false, null: false
+    t.bigint "user_id"
+    t.bigint "line_manager_id"
     t.index ["email_address"], name: "index_employees_on_email_address", unique: true
+    t.index ["line_manager_id"], name: "index_employees_on_line_manager_id"
     t.index ["napsa_number"], name: "index_employees_on_napsa_number"
     t.index ["nrc"], name: "index_employees_on_nrc", unique: true
     t.index ["status"], name: "index_employees_on_status"
     t.index ["tpin"], name: "index_employees_on_tpin"
+    t.index ["user_id"], name: "index_employees_on_user_id"
   end
 
   create_table "leave_requests", force: :cascade do |t|
@@ -78,6 +96,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_101242) do
     t.text "decision_note"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "line_manager_id"
+    t.string "manager_status", default: "pending", null: false
+    t.bigint "manager_decided_by_id"
+    t.datetime "manager_decided_at"
+    t.text "manager_note"
     t.index ["employee_id", "status"], name: "index_leave_requests_on_employee_id_and_status"
     t.index ["employee_id"], name: "index_leave_requests_on_employee_id"
     t.index ["start_date"], name: "index_leave_requests_on_start_date"
@@ -120,6 +143,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_101242) do
     t.integer "rejected_by_id"
     t.datetime "rejected_at"
     t.text "rejection_reason"
+    t.decimal "total_wc_employer", precision: 15, scale: 2, default: "0.0"
     t.index ["period_year", "period_month"], name: "index_payroll_runs_on_period_year_and_period_month", unique: true
     t.index ["status"], name: "index_payroll_runs_on_status"
   end
@@ -152,10 +176,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_101242) do
     t.jsonb "trace", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.decimal "wc_employer", precision: 12, scale: 2, default: "0.0"
     t.index ["employee_id"], name: "index_payslips_on_employee_id"
     t.index ["payroll_run_id", "employee_id"], name: "index_payslips_on_payroll_run_id_and_employee_id", unique: true
     t.index ["payroll_run_id"], name: "index_payslips_on_payroll_run_id"
     t.index ["status"], name: "index_payslips_on_status"
+  end
+
+  create_table "profile_change_requests", force: :cascade do |t|
+    t.bigint "employee_id", null: false
+    t.string "request_type", null: false
+    t.bigint "target_id"
+    t.jsonb "payload", default: {}, null: false
+    t.string "status", default: "pending", null: false
+    t.bigint "reviewed_by_id"
+    t.datetime "reviewed_at"
+    t.text "review_note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["employee_id", "status"], name: "index_profile_change_requests_on_employee_id_and_status"
+    t.index ["employee_id"], name: "index_profile_change_requests_on_employee_id"
+  end
+
+  create_table "statutory_filings", force: :cascade do |t|
+    t.bigint "payroll_run_id"
+    t.string "filing_type", null: false
+    t.integer "period_year", null: false
+    t.integer "period_month"
+    t.date "due_date", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "submitted_at"
+    t.string "reference"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["due_date"], name: "index_statutory_filings_on_due_date"
+    t.index ["payroll_run_id", "filing_type"], name: "idx_stat_filings_run_type", unique: true
+    t.index ["payroll_run_id"], name: "index_statutory_filings_on_payroll_run_id"
+    t.index ["status"], name: "index_statutory_filings_on_status"
   end
 
   create_table "statutory_parameters", force: :cascade do |t|
@@ -179,6 +237,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_101242) do
     t.datetime "provisioned_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "wcfcb_employer_no"
+    t.string "wcfcb_sector_code"
+    t.decimal "wcfcb_rate", precision: 8, scale: 5, default: "0.005"
     t.index ["subdomain"], name: "index_tenants_on_subdomain", unique: true
     t.index ["tpin"], name: "index_tenants_on_tpin"
   end
@@ -199,8 +260,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_101242) do
     t.index ["tenant_id"], name: "index_users_on_tenant_id"
   end
 
+  add_foreign_key "dependants", "employees"
   add_foreign_key "leave_requests", "employees"
   add_foreign_key "payslips", "employees"
   add_foreign_key "payslips", "payroll_runs"
+  add_foreign_key "profile_change_requests", "employees"
+  add_foreign_key "statutory_filings", "payroll_runs"
   add_foreign_key "users", "tenants"
 end

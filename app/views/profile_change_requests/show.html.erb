@@ -1,0 +1,99 @@
+<div class="max-w-4xl mx-auto py-8 px-4">
+  <div class="mb-4">
+    <%= link_to "← Back to Profile Changes", profile_change_requests_path, class: "text-sm text-indigo-600 hover:underline font-medium" %>
+  </div>
+
+  <!-- Header card -->
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200 mb-6">
+    <div class="flex justify-between items-start gap-4">
+      <div>
+        <p class="text-xs uppercase tracking-wide text-gray-500 font-semibold">Change Request #<%= @request.id %></p>
+        <h1 class="text-xl font-bold text-gray-900 mt-1"><%= @request.summary %></h1>
+        <p class="text-xs text-gray-500 mt-1">
+          Submitted by <strong><%= @request.employee.full_name %></strong> (NRC: <%= @request.employee.nrc %>)
+          on <%= @request.created_at.strftime("%d %b %Y at %H:%M") %>
+        </p>
+      </div>
+      <span class="text-xs font-semibold uppercase px-3 py-1 rounded-full <%= @request.status == 'approved' ? 'bg-green-100 text-green-800' : @request.status == 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700' %>">
+        <%= @request.status %>
+      </span>
+    </div>
+  </div>
+
+  <!-- Side-by-side comparison -->
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200 mb-6">
+    <h2 class="text-sm font-bold uppercase tracking-wide text-gray-700 mb-4">Requested Changes (Current vs. Requested)</h2>
+
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-3 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Field</th>
+          <th class="px-3 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Current Value</th>
+          <th class="px-3 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Requested New Value</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @request.change_rows.each do |row| %>
+          <% changed = row[:current].to_s != row[:requested].to_s %>
+          <tr class="<%= changed ? 'bg-amber-50/40' : '' %>">
+            <td class="px-3 py-2 font-medium text-gray-800"><%= row[:label] %></td>
+            <td class="px-3 py-2 text-gray-600"><%= row[:current].presence || "—" %></td>
+            <td class="px-3 py-2 font-semibold <%= changed ? 'text-indigo-700' : 'text-gray-600' %>">
+              <%= row[:requested].presence || "—" %>
+              <% if changed %><span class="ml-1 text-[10px] uppercase bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded">Changed</span><% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+
+    <!-- Raw payload expandable for full audit -->
+    <details class="mt-4 text-xs text-gray-500">
+      <summary class="cursor-pointer font-medium text-gray-600 hover:text-gray-900">Show raw payload (for audit)</summary>
+      <pre class="mt-2 bg-slate-50 p-3 rounded border border-slate-200 overflow-x-auto text-[11px]"><%= JSON.pretty_generate(@request.payload) %></pre>
+    </details>
+  </div>
+
+  <!-- Approve / Reject actions (pending only) -->
+  <% if @request.status == "pending" %>
+    <div class="bg-white p-6 rounded-lg shadow border border-indigo-200 mb-6">
+      <h2 class="text-sm font-bold uppercase tracking-wide text-gray-700 mb-3">HR Decision</h2>
+      <%= form_with(url: approve_profile_change_request_path(@request), method: :post, local: true, class: "space-y-3 text-sm") do |f| %>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">Review Note (optional — recorded on audit trail)</label>
+          <input type="text" name="note" placeholder="e.g. Verified against NRC copy / callback confirmation"
+                 class="w-full rounded border border-gray-300 px-3 py-2 text-sm">
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <%= f.submit "Approve & Apply Change", class: "bg-green-700 text-white px-5 py-2 rounded shadow text-sm font-medium hover:bg-green-800 cursor-pointer" %>
+        </div>
+      <% end %>
+
+      <hr class="my-4">
+
+      <%= form_with(url: reject_profile_change_request_path(@request), method: :post, local: true, class: "space-y-3 text-sm") do |f| %>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">Reason for Rejection</label>
+          <input type="text" name="note" placeholder="e.g. Account number mismatch / employee confirmed incorrect"
+                 class="w-full rounded border border-gray-300 px-3 py-2 text-sm">
+        </div>
+        <div>
+          <%= f.submit "Reject Request", class: "bg-red-600 text-white px-5 py-2 rounded shadow text-sm font-medium hover:bg-red-700 cursor-pointer" %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="bg-white p-6 rounded-lg shadow border border-gray-200 mb-6 text-sm">
+      <h2 class="text-sm font-bold uppercase tracking-wide text-gray-700 mb-2">Review Outcome</h2>
+      <p><strong>Decision:</strong> <%= @request.status.humanize %>
+        <% if @request.reviewed_at %>on <%= @request.reviewed_at.strftime("%d %b %Y %H:%M") %><% end %>
+      </p>
+      <% if @request.reviewed_by %>
+        <p><strong>Reviewed by:</strong> <%= @request.reviewed_by.name %> (<%= @request.reviewed_by.role.humanize %>)</p>
+      <% end %>
+      <% if @request.review_note.present? %>
+        <p><strong>Note:</strong> <%= @request.review_note %></p>
+      <% end %>
+    </div>
+  <% end %>
+</div>

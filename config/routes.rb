@@ -4,19 +4,34 @@ Rails.application.routes.draw do
   root "landing#index"
   resources :tenants, only: [:new, :create]
 
-  # Tenant staff auth
   get    "login",  to: "sessions#new",     as: :login
   post   "login",  to: "sessions#create"
   delete "logout", to: "sessions#destroy", as: :logout
 
-  # Password reset
   get   "password_reset/new",          to: "passwords#new",    as: :new_password_reset
   post  "password_reset",              to: "passwords#create", as: :password_resets
   get   "password_reset/:token/edit",  to: "passwords#edit",   as: :edit_password_reset
   patch "password_reset/:token",       to: "passwords#update", as: :password_reset
   put   "password_reset/:token",       to: "passwords#update"
 
-  # Leave approvals (HR / Payroll Manager)
+  resource :payroll_settings, only: [:show, :edit, :update]
+
+  resources :statutory_filings, only: [:index] do
+    member do
+      post :mark_submitted
+    end
+    collection do
+      post :generate_wcfcb
+    end
+  end
+
+  resources :reports, only: [:index] do
+    collection do
+      get :p16
+      get :wcfcb
+    end
+  end
+
   resources :leave_requests, only: [:index, :show] do
     member do
       post :approve
@@ -24,8 +39,35 @@ Rails.application.routes.draw do
     end
   end
 
-  # Tenant-scoped admin app
-  resources :employees
+  resources :profile_change_requests, only: [:index, :show] do
+    member do
+      post :approve
+      post :reject
+    end
+  end
+
+  resources :my_leave, only: [:index, :new, :create] do
+    member do
+      post :cancel
+    end
+  end
+
+  resources :employees do
+    resources :documents, only: [:index] do
+      collection do
+        get :generate
+      end
+    end
+    collection do
+      get :export
+      get :import_template
+      get :import
+      post :import
+    end
+    member do
+      post :reactivate
+    end
+  end
   resources :users, only: [:index, :new, :create, :destroy] do
     member do
       post :toggle_active
@@ -52,13 +94,26 @@ Rails.application.routes.draw do
     end
   end
 
-  # Employee Self-Service Portal
   namespace :my do
     get    "login",  to: "sessions#new",     as: :login
     post   "login",  to: "sessions#create"
     delete "logout", to: "sessions#destroy", as: :logout
 
     root "dashboard#show"
+
+    resource  :family, only: [:show], controller: "family" do
+      post :create_dependant_request
+      post :update_dependant_request
+      post :destroy_dependant_request
+      post :create_contact_request
+    end
+
+    resources :team_leave_requests, only: [:index] do
+      member do
+        post :endorse
+        post :reject
+      end
+    end
 
     resources :payslips, only: [:index, :show] do
       member do
@@ -72,10 +127,11 @@ Rails.application.routes.draw do
       end
     end
 
-    resource :profile, only: [:show], controller: "profiles"
+    resource :profile, only: [:show], controller: "profiles" do
+      post :create_bank_request
+    end
   end
 
-  # System Admin
   namespace :admin do
     resources :statutory_parameters, only: [:index, :new, :create]
     resources :paye_bands, only: [:index, :new, :create]

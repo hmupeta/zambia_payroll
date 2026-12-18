@@ -32,6 +32,6 @@ class TenantsController < ApplicationController
   private
 
   def tenant_params
-    params.require(:tenant).permit(:name, :subdomain, :tpin, :napsa_employer_no, :nhima_employer_no)
+    params.require(:tenant).permit(:name, :subdomain, :tpin, :napsa_employer_no, :nhima_employer_no, :wcfcb_employer_no, :wcfcb_sector_code, :wcfcb_rate)
   end
 end

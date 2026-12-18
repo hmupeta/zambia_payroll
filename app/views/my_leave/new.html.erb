@@ -1,0 +1,32 @@
+<div class="max-w-xl mx-auto py-8 px-4">
+  <h1 class="text-2xl font-bold text-gray-800 mb-4">Apply for My Leave</h1>
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+    <%= form_with(model: @leave_request, url: my_leave_index_path, local: true, class: "space-y-4 text-sm") do |f| %>
+      <% if @leave_request.errors.any? %>
+        <div class="bg-red-50 border border-red-400 text-red-800 p-3 rounded text-xs">
+          <%= @leave_request.errors.full_messages.to_sentence %>
+        </div>
+      <% end %>
+      <div>
+        <%= f.label :leave_type, class: "block font-medium text-gray-700" %>
+        <%= f.select :leave_type, LeaveRequest::LEAVE_TYPES.map { |t| [t.humanize, t] }, {}, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <%= f.label :start_date, class: "block font-medium text-gray-700" %>
+          <%= f.date_field :start_date, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+        </div>
+        <div>
+          <%= f.label :end_date, class: "block font-medium text-gray-700" %>
+          <%= f.date_field :end_date, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+        </div>
+      </div>
+      <div>
+        <%= f.label :reason, class: "block font-medium text-gray-700" %>
+        <%= f.text_area :reason, rows: 2, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <%= f.submit "Submit Leave Request", class: "bg-indigo-600 text-white px-4 py-2 rounded shadow text-sm cursor-pointer" %>
+      <%= link_to "Cancel", my_leave_index_path, class: "ml-3 text-gray-600 text-sm" %>
+    <% end %>
+  </div>
+</div>

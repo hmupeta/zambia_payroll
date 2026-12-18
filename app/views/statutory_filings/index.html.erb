@@ -1,0 +1,102 @@
+<div class="max-w-6xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Statutory Filing Calendar</h1>
+      <p class="text-sm text-gray-500">PAYE, NAPSA, NHIMA, SDL (due by the 10th of the following month) · WCFCB Annual Return (due 31 January).</p>
+    </div>
+    <%= form_with(url: generate_wcfcb_statutory_filings_path, method: :post, local: true, class: "flex items-center gap-2") do |f| %>
+      <%= f.select :year, options_for_select(@years), {}, class: "text-xs rounded border border-gray-300 px-2 py-1.5" %>
+      <%= f.submit "+ WCFCB Annual", class: "bg-slate-800 text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-slate-900 cursor-pointer" %>
+    <% end %>
+  </div>
+
+  <% if @overdue.any? %>
+    <div class="bg-red-50 border border-red-300 rounded-lg p-5 mb-6">
+      <h2 class="font-bold text-red-800 text-sm uppercase tracking-wide mb-3">Overdue — <%= @overdue.size %> filing(s)</h2>
+      <table class="w-full text-sm">
+        <thead class="text-xs text-red-700 uppercase">
+          <tr>
+            <th class="text-left py-2">Filing</th>
+            <th class="text-left py-2">Period</th>
+            <th class="text-left py-2">Due Date</th>
+            <th class="text-right py-2">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-red-200 text-sm">
+          <% @overdue.each do |f| %>
+            <tr>
+              <td class="py-2 font-semibold text-red-900 uppercase"><%= f.filing_type %></td>
+              <td class="py-2 text-red-800"><%= f.filing_type == "wcfcb" ? f.period_year : "#{f.period_year}/#{f.period_month.to_s.rjust(2, '0')}" %></td>
+              <td class="py-2 text-red-700"><%= f.due_date %> <span class="text-xs">(<%= (Date.current - f.due_date).to_i %> days ago)</span></td>
+              <td class="py-2 text-right">
+                <%= form_with(url: mark_submitted_statutory_filing_path(f), method: :post, local: true, class: "inline-flex items-center gap-1") do |ff| %>
+                  <%= ff.text_field :reference, placeholder: "Receipt ref", class: "text-xs rounded border border-red-300 px-2 py-1 w-28" %>
+                  <%= ff.submit "Mark Submitted", class: "bg-red-700 text-white px-2 py-1 rounded text-xs cursor-pointer" %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200 mb-6">
+    <div class="px-4 py-3 border-b border-gray-200 bg-gray-50">
+      <h2 class="font-bold text-gray-800 text-sm uppercase tracking-wide">Upcoming & Pending</h2>
+    </div>
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+        <tr>
+          <th class="px-4 py-2 text-left">Filing</th>
+          <th class="px-4 py-2 text-left">Period</th>
+          <th class="px-4 py-2 text-left">Due Date</th>
+          <th class="px-4 py-2 text-left">Status</th>
+          <th class="px-4 py-2 text-right">Mark Submitted</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @upcoming.each do |f| %>
+          <tr>
+            <td class="px-4 py-2 font-semibold text-gray-900 uppercase"><%= f.filing_type %></td>
+            <td class="px-4 py-2 text-gray-600"><%= f.filing_type == "wcfcb" ? f.period_year : "#{f.period_year}/#{f.period_month.to_s.rjust(2, '0')}" %></td>
+            <td class="px-4 py-2 text-gray-700"><%= f.due_date %></td>
+            <td class="px-4 py-2">
+              <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded border <%= f.badge_class %>"><%= f.status %></span>
+            </td>
+            <td class="px-4 py-2 text-right">
+              <%= form_with(url: mark_submitted_statutory_filing_path(f), method: :post, local: true, class: "inline-flex items-center gap-1") do |ff| %>
+                <%= ff.text_field :reference, placeholder: "Receipt ref", class: "text-xs rounded border border-gray-300 px-2 py-1 w-28" %>
+                <%= ff.submit "Mark", class: "bg-indigo-600 text-white px-2 py-1 rounded text-xs cursor-pointer" %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+        <% if @upcoming.empty? %>
+          <tr><td colspan="5" class="px-4 py-8 text-center text-gray-500 text-sm">No pending filings. Approve a payroll run to auto-create them.</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <div class="px-4 py-3 border-b border-gray-200 bg-gray-50">
+      <h2 class="font-bold text-gray-800 text-sm uppercase tracking-wide">Recently Submitted</h2>
+    </div>
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <tbody class="divide-y divide-gray-100">
+        <% @submitted.each do |f| %>
+          <tr>
+            <td class="px-4 py-2 font-semibold text-gray-900 uppercase"><%= f.filing_type %></td>
+            <td class="px-4 py-2 text-gray-600"><%= f.filing_type == "wcfcb" ? f.period_year : "#{f.period_year}/#{f.period_month.to_s.rjust(2, '0')}" %></td>
+            <td class="px-4 py-2 text-gray-600">Submitted <%= f.submitted_at&.strftime("%d %b %Y %H:%M") %></td>
+            <td class="px-4 py-2 text-gray-500 text-xs font-mono"><%= f.reference.presence || "—" %></td>
+          </tr>
+        <% end %>
+        <% if @submitted.empty? %>
+          <tr><td colspan="4" class="px-4 py-6 text-center text-gray-500 text-sm">No filings submitted yet.</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

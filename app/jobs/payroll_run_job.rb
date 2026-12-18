@@ -1,15 +1,16 @@
 class PayrollRunJob < ApplicationJob
   queue_as :payroll
 
-  # Retries are safe because the job is idempotent: existing payslips are skipped.
   retry_on StandardError, wait: :polynomially_longer, attempts: 3
 
   def perform(tenant_subdomain, payroll_run_id)
+    tenant = Tenant.find_by(subdomain: tenant_subdomain)
+
     Apartment::Tenant.switch(tenant_subdomain) do
       run = PayrollRun.find_by(id: payroll_run_id)
       return log_skip(payroll_run_id, "not found") if run.nil?
       return log_skip(payroll_run_id, "locked")     if run.locked?
-      return log_skip(payroll_run_id, "completed")  if run.status == 'completed'
+      return log_skip(payroll_run_id, "already awaiting/approved") if run.approved_or_locked? || run.awaiting_approval?
 
       run.update!(status: 'processing')
 
@@ -31,16 +32,11 @@ class PayrollRunJob < ApplicationJob
         end
       end
 
+      run.recompute_wcfcb!(tenant)
       run.recompute_totals!
-      run.update!(
-        status: failed_employees.empty? ? 'completed' : 'failed',
-        processed_at: Time.current
-      )
 
-      Rails.logger.info(
-        "[PayrollRunJob] run=#{payroll_run_id} tenant=#{tenant_subdomain} " \
-        "payslips=#{run.payslips.count} failed=#{failed_employees.size}"
-      )
+      next_status = failed_employees.empty? ? 'pending_approval' : 'failed'
+      run.update!(status: next_status, processed_at: Time.current)
     end
   end
 

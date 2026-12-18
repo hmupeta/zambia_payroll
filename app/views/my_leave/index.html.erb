@@ -1,0 +1,35 @@
+<div class="max-w-4xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">My Leave (Staff)</h1>
+      <p class="text-sm text-gray-500">Applying as <%= @employee.full_name %> · Available: <strong><%= @balance.available %> days</strong></p>
+    </div>
+    <%= link_to "+ Apply for Leave", new_my_leave_path, class: "bg-indigo-600 text-white px-4 py-2 rounded shadow text-sm font-medium" %>
+  </div>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left text-gray-500">Type</th>
+          <th class="px-4 py-3 text-left text-gray-500">Dates</th>
+          <th class="px-4 py-3 text-right text-gray-500">Days</th>
+          <th class="px-4 py-3 text-left text-gray-500">Status</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        <% @leave_requests.each do |lr| %>
+          <tr>
+            <td class="px-4 py-3"><%= lr.leave_type.humanize %></td>
+            <td class="px-4 py-3"><%= lr.start_date %> → <%= lr.end_date %></td>
+            <td class="px-4 py-3 text-right"><%= lr.days %></td>
+            <td class="px-4 py-3 uppercase text-xs font-semibold"><%= lr.status %></td>
+          </tr>
+        <% end %>
+        <% if @leave_requests.empty? %>
+          <tr><td colspan="4" class="px-4 py-8 text-center text-gray-500">No leave requests yet.</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

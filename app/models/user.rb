@@ -20,22 +20,20 @@ class User < ApplicationRecord
   def payroll_officer?   = role == "payroll_officer"
   def hr?                = role == "hr"
 
-  def can_manage_users?        = payroll_manager? || system_admin?
-  def can_manage_employees?    = payroll_manager? || payroll_officer? || hr?
-  def can_run_payroll?         = payroll_manager? || payroll_officer?
-  def can_approve_payroll?     = payroll_manager?
-  def can_approve_leave?       = payroll_manager? || hr?
-  def can_configure_statutory? = system_admin?
-  def can_export_statutory?    = payroll_manager? || payroll_officer?
+  def can_manage_users?           = payroll_manager? || system_admin?
+  def can_manage_employees?       = payroll_manager? || payroll_officer? || hr?
+  def can_run_payroll?            = payroll_manager? || payroll_officer?
+  def can_manage_payroll_settings? = payroll_manager?
+  def can_approve_payroll?        = payroll_manager?
+  def can_approve_leave?          = payroll_manager? || hr?
+  def can_approve_profile_changes? = payroll_manager? || hr?
+  def can_configure_statutory?    = system_admin?
+  def can_export_statutory?       = payroll_manager? || payroll_officer?
 
-  # --- Password Reset ---
   RESET_EXPIRY = 2.hours
 
   def generate_password_reset_token!
-    update_columns(
-      reset_password_token: SecureRandom.urlsafe_base64(32),
-      reset_password_sent_at: Time.current
-    )
+    update_columns(reset_password_token: SecureRandom.urlsafe_base64(32), reset_password_sent_at: Time.current)
   end
 
   def clear_password_reset_token!

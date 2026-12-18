@@ -5,7 +5,13 @@ class Employee < ApplicationRecord
 
   has_secure_password validations: false
 
+  belongs_to :user, optional: true
+  belongs_to :line_manager, class_name: "Employee", optional: true
+  has_many :subordinates, class_name: "Employee", foreign_key: :line_manager_id
+
   has_many :leave_requests, dependent: :destroy
+  has_many :dependants, dependent: :destroy
+  has_many :profile_change_requests, dependent: :destroy
   has_many :payslips
 
   # --- Original Validations ---
@@ -62,6 +68,10 @@ class Employee < ApplicationRecord
 
   def portal_ready?
     portal_active? && email_address.present? && password_digest.present?
+  end
+
+  def line_manager?
+    subordinates.exists?
   end
 
   private

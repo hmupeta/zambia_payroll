@@ -13,12 +13,16 @@
     <% if controller_path.start_with?("my/") %>
       <nav class="bg-emerald-900 text-white shadow">
         <div class="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
-          <div class="flex items-center space-x-6">
+          <div class="flex items-center space-x-5">
             <span class="font-bold text-lg"><%= @tenant&.name || "Employee Portal" %> <span class="text-xs font-normal text-emerald-200">Self-Service</span></span>
             <% if current_employee %>
               <%= link_to "Dashboard", my_root_path, class: "hover:text-emerald-200 text-sm font-medium" %>
               <%= link_to "My Payslips", my_payslips_path, class: "hover:text-emerald-200 text-sm font-medium" %>
               <%= link_to "Leave", my_leave_requests_path, class: "hover:text-emerald-200 text-sm font-medium" %>
+              <%= link_to "Family", my_family_path, class: "hover:text-emerald-200 text-sm font-medium" %>
+              <% if current_employee.line_manager? %>
+                <%= link_to "Team Approvals", my_team_leave_requests_path, class: "hover:text-emerald-200 text-sm font-medium" %>
+              <% end %>
               <%= link_to "My Profile", my_profile_path, class: "hover:text-emerald-200 text-sm font-medium" %>
             <% end %>
           </div>
@@ -33,22 +37,33 @@
     <% elsif controller_name != "landing" %>
       <nav class="bg-indigo-900 text-white shadow">
         <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
-          <div class="flex items-center space-x-6">
+          <div class="flex items-center space-x-5">
             <span class="font-bold text-lg"><%= @tenant&.name || "Zambia Payroll SaaS" %></span>
             <% if current_user && !current_user.system_admin? %>
               <%= link_to "Payroll Runs", payroll_runs_path, class: "hover:text-indigo-200 text-sm font-medium" %>
+              <%= link_to "Payroll Settings", payroll_settings_path, class: "hover:text-indigo-200 text-sm font-medium" %>
               <%= link_to "Employees", employees_path, class: "hover:text-indigo-200 text-sm font-medium" %>
+              <%= link_to "Filings", statutory_filings_path, class: "hover:text-indigo-200 text-sm font-medium" %>
+              <%= link_to "Reports", reports_path, class: "hover:text-indigo-200 text-sm font-medium" %>
               <% if current_user.can_manage_users? %>
                 <%= link_to "Users", users_path, class: "hover:text-indigo-200 text-sm font-medium" %>
               <% end %>
               <% if current_user.can_approve_leave? %>
                 <%= link_to leave_requests_path, class: "hover:text-indigo-200 text-sm font-medium inline-flex items-center gap-1" do %>
-                  Leave Requests
-                  <% pending = LeaveRequest.where(status: "pending").count %>
-                  <% if pending > 0 %>
-                    <span class="bg-amber-400 text-indigo-900 px-1.5 py-0.5 rounded text-[10px] font-bold"><%= pending %></span>
-                  <% end %>
+                  Leave
+                  <% lp = LeaveRequest.where(status: "pending").count %>
+                  <% if lp > 0 %><span class="bg-amber-400 text-indigo-900 px-1.5 py-0.5 rounded text-[10px] font-bold"><%= lp %></span><% end %>
                 <% end %>
+              <% end %>
+              <% if current_user.can_approve_profile_changes? %>
+                <%= link_to profile_change_requests_path, class: "hover:text-indigo-200 text-sm font-medium inline-flex items-center gap-1" do %>
+                  Profile Changes
+                  <% pc = ProfileChangeRequest.where(status: "pending").count %>
+                  <% if pc > 0 %><span class="bg-amber-400 text-indigo-900 px-1.5 py-0.5 rounded text-[10px] font-bold"><%= pc %></span><% end %>
+                <% end %>
+              <% end %>
+              <% if Employee.exists?(user_id: current_user.id) %>
+                <%= link_to "My Leave", my_leave_index_path, class: "hover:text-indigo-200 text-sm font-medium" %>
               <% end %>
             <% end %>
             <% if current_user&.system_admin? %>
@@ -58,7 +73,7 @@
           </div>
           <div class="flex items-center space-x-4 text-xs">
             <% if @tenant %>
-              <span class="text-indigo-200">TPIN: <%= @tenant.tpin %> | Schema: <%= Apartment::Tenant.current %></span>
+              <span class="text-indigo-200">TPIN: <%= @tenant.tpin %></span>
             <% end %>
             <% if current_user %>
               <span class="text-white font-medium"><%= current_user.email_address %> (<%= current_user.role.humanize %>)</span>

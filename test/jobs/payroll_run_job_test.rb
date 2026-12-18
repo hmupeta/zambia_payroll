@@ -89,7 +89,7 @@ class PayrollRunJobTest < ActiveSupport::TestCase
 
     Apartment::Tenant.switch(@tenant_a.subdomain) do
       run = PayrollRun.find(run_id)
-      assert_equal 'completed', run.status
+      assert_equal 'pending_approval', run.status
       assert_not_nil run.processed_at
       assert_equal 1, run.payslips.count
 

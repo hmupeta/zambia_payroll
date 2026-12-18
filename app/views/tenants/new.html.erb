@@ -34,6 +34,18 @@
         <%= f.label :nhima_employer_no, "NHIMA Employer No.", class: "block font-medium text-gray-700" %>
         <%= f.text_field :nhima_employer_no, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
       </div>
+      <div>
+        <%= f.label :wcfcb_employer_no, "WCFCB Employer No.", class: "block font-medium text-gray-700" %>
+        <%= f.text_field :wcfcb_employer_no, placeholder: "Optional — add later", class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <div>
+        <%= f.label :wcfcb_sector_code, "WCFCB Sector Code", class: "block font-medium text-gray-700" %>
+        <%= f.text_field :wcfcb_sector_code, placeholder: "e.g. 001", class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <div>
+        <%= f.label :wcfcb_rate, "WCFCB Rate (0.005 = 0.5%)", class: "block font-medium text-gray-700" %>
+        <%= f.number_field :wcfcb_rate, step: "0.0001", value: "0.005", class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
     </div>
 
     <h2 class="font-semibold text-gray-700 border-b pb-2 pt-2">2. First Admin User</h2>

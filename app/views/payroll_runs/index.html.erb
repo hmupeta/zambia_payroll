@@ -9,7 +9,7 @@
     </div>
   </div>
 
-  <!-- Guided Onboarding Checklist (Step 3b) -->
+  <!-- Guided Onboarding Checklist -->
   <%
     step_settings = @setting.present?
     step_users    = @tenant.users.count >= 2
@@ -23,29 +23,21 @@
       <div class="grid md:grid-cols-5 gap-3 mt-3 text-xs">
         <div class="bg-white p-3 rounded border <%= step_settings ? 'border-green-400' : 'border-gray-200' %>">
           <p class="font-semibold">1. Payroll Settings</p>
-          <p class="text-gray-500 mt-1">
-            <%= step_settings ? "Configured (Cutoff day #{@setting.default_cutoff_day})" : "Not configured" %>
-          </p>
+          <p class="text-gray-500 mt-1"><%= step_settings ? "Configured (Cutoff day #{@setting.default_cutoff_day})" : "Not configured" %></p>
         </div>
         <div class="bg-white p-3 rounded border <%= step_users ? 'border-green-400' : 'border-gray-200' %>">
           <p class="font-semibold">2. Invite Team</p>
-          <p class="text-gray-500 mt-1">
-            <%= step_users ? "#{@tenant.users.count} users active" : "Add Payroll Officer / HR" %>
-          </p>
+          <p class="text-gray-500 mt-1"><%= step_users ? "#{@tenant.users.count} users active" : "Add Payroll Officer / HR" %></p>
           <%= link_to "Manage Users", users_path, class: "text-indigo-600 hover:underline mt-1 inline-block" %>
         </div>
         <div class="bg-white p-3 rounded border <%= step_emp ? 'border-green-400' : 'border-gray-200' %>">
           <p class="font-semibold">3. Add Employees</p>
-          <p class="text-gray-500 mt-1">
-            <%= step_emp ? "#{Employee.count} onboarded" : "No employees yet" %>
-          </p>
+          <p class="text-gray-500 mt-1"><%= step_emp ? "#{Employee.count} onboarded" : "No employees yet" %></p>
           <%= link_to "Onboard Employee", new_employee_path, class: "text-indigo-600 hover:underline mt-1 inline-block" %>
         </div>
         <div class="bg-white p-3 rounded border <%= step_ready ? 'border-green-400' : 'border-gray-200' %>">
           <p class="font-semibold">4. Statutory IDs Ready</p>
-          <p class="text-gray-500 mt-1">
-            <%= step_ready ? "#{@employees_count} ready for payroll" : "Complete TPIN/NAPSA/NHIMA/DOB" %>
-          </p>
+          <p class="text-gray-500 mt-1"><%= step_ready ? "#{@employees_count} ready for payroll" : "Complete TPIN/NAPSA/NHIMA/DOB" %></p>
         </div>
         <div class="bg-white p-3 rounded border border-gray-200">
           <p class="font-semibold">5. Run First Payroll</p>
@@ -61,9 +53,7 @@
       <div class="flex justify-between items-start mb-3">
         <div>
           <h2 class="font-bold text-gray-800 text-sm uppercase tracking-wide">Bank Disbursement Readiness</h2>
-          <p class="text-xs text-gray-500 mt-1">
-            Payroll-ready employees grouped by their bank. On each payroll run page, each bank gets its own file.
-          </p>
+          <p class="text-xs text-gray-500 mt-1">Payroll-ready employees grouped by their bank. On each payroll run page, each bank gets its own file.</p>
         </div>
         <% if @missing_bank_count.to_i.positive? %>
           <span class="bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-1 rounded text-xs font-semibold">
@@ -71,7 +61,6 @@
           </span>
         <% end %>
       </div>
-
       <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
         <% @bank_breakdown.each do |bank_key, count| %>
           <div class="border rounded p-3 <%= bank_key == 'unassigned' ? 'border-amber-300 bg-amber-50' : 'border-gray-200 bg-gray-50' %>">
@@ -82,7 +71,6 @@
           </div>
         <% end %>
       </div>
-
       <% if @missing_bank_count.to_i.positive? %>
         <p class="text-xs text-amber-700 mt-3">
           Employees without <strong>bank name</strong> or <strong>account number</strong> will have blank fields in bank files.
@@ -92,54 +80,107 @@
     </div>
   <% end %>
 
-  <!-- Payroll Run Form with Cutoff & Payment Dates -->
+  <!-- Payroll Settings Summary -->
+  <div class="bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 mb-4 flex flex-wrap justify-between items-center text-xs text-slate-600">
+    <span>
+      <strong>Payroll Settings:</strong> Default Cutoff day <strong><%= @setting.default_cutoff_day %></strong> ·
+      Payment day <strong><%= @setting.default_payment_day %></strong> ·
+      Currency <strong><%= @setting.currency %></strong>
+    </span>
+    <%= link_to "View / Edit Payroll Settings →", payroll_settings_path, class: "text-indigo-600 hover:underline font-medium" %>
+  </div>
+
+  <!-- Payroll Run Form -->
   <div class="bg-white p-4 rounded-lg shadow border border-gray-200 mb-6">
     <% if @missing_bank_count.to_i.positive? %>
       <div class="bg-amber-50 border border-amber-300 text-amber-800 text-xs px-3 py-2 rounded mb-4">
-        Heads up: <%= @missing_bank_count %> payroll-ready employee<%= @missing_bank_count == 1 ? "" : "s" %> lack bank details.
-        Their bank file rows will be incomplete — fix before disbursing.
+        Heads up: <%= @missing_bank_count %> payroll-ready employee<%= @missing_bank_count == 1 ? "" : "s" %> lack bank details. Their bank file rows will be incomplete — fix before disbursing.
       </div>
     <% end %>
 
-    <%= form_with(model: PayrollRun.new, url: payroll_runs_path, local: true, class: "flex flex-wrap items-end gap-4") do |f| %>
-      <div>
-        <%= f.label :period_year, "Year", class: "block text-xs font-medium text-gray-700" %>
-        <%= f.number_field :period_year, value: Date.current.year, class: "mt-1 rounded border border-gray-300 px-2 py-1 text-sm" %>
-      </div>
-      <div>
-        <%= f.label :period_month, "Month", class: "block text-xs font-medium text-gray-700" %>
-        <%= f.select :period_month, (1..12).map { |m| [Date::MONTHNAMES[m], m] }, { selected: Date.current.month }, class: "mt-1 rounded border border-gray-300 px-2 py-1 text-sm" %>
-      </div>
-      <div>
-        <%= f.label :cutoff_date, "Cutoff Date", class: "block text-xs font-medium text-gray-700" %>
-        <%= f.date_field :cutoff_date, class: "mt-1 rounded border border-gray-300 px-2 py-1 text-sm" %>
-      </div>
-      <div>
-        <%= f.label :payment_date, "Payment Date", class: "block text-xs font-medium text-gray-700" %>
-        <%= f.date_field :payment_date, class: "mt-1 rounded border border-gray-300 px-2 py-1 text-sm" %>
-      </div>
-      <div>
-        <%= f.submit "Start Payroll Run", class: "bg-indigo-600 text-white px-4 py-2 rounded shadow text-sm font-medium hover:bg-indigo-700 cursor-pointer" %>
-      </div>
+    <% if current_user.can_run_payroll? %>
+      <%= form_with(model: PayrollRun.new, url: payroll_runs_path, local: true, class: "flex flex-wrap items-end gap-4") do |f| %>
+        <div>
+          <%= f.label :period_year, "Year", class: "block text-xs font-medium text-gray-700" %>
+          <%= f.number_field :period_year, value: Date.current.year, class: "mt-1 rounded border border-gray-300 px-2 py-1 text-sm" %>
+        </div>
+        <div>
+          <%= f.label :period_month, "Month", class: "block text-xs font-medium text-gray-700" %>
+          <%= f.select :period_month, (1..12).map { |m| [Date::MONTHNAMES[m], m] }, { selected: Date.current.month }, class: "mt-1 rounded border border-gray-300 px-2 py-1 text-sm" %>
+        </div>
+        <div>
+          <%= f.label :cutoff_date, "Cutoff Date", class: "block text-xs font-medium text-gray-700" %>
+          <%= f.date_field :cutoff_date, class: "mt-1 rounded border border-gray-300 px-2 py-1 text-sm" %>
+        </div>
+        <div>
+          <%= f.label :payment_date, "Payment Date", class: "block text-xs font-medium text-gray-700" %>
+          <%= f.date_field :payment_date, class: "mt-1 rounded border border-gray-300 px-2 py-1 text-sm" %>
+        </div>
+        <div>
+          <%= f.submit "Start Payroll Run", class: "bg-indigo-600 text-white px-4 py-2 rounded shadow text-sm font-medium hover:bg-indigo-700 cursor-pointer" %>
+        </div>
+      <% end %>
+    <% else %>
+      <p class="text-xs text-gray-500">Only Payroll Officers or Payroll Managers can initiate a payroll run.</p>
     <% end %>
   </div>
 
+  <!-- Payroll Runs list -->
   <div class="bg-white shadow overflow-hidden sm:rounded-md border border-gray-200">
     <ul role="list" class="divide-y divide-gray-200">
       <% @payroll_runs.each do |run| %>
         <li>
-          <div class="px-4 py-4 flex items-center justify-between sm:px-6">
+          <div class="px-4 py-4 flex flex-wrap items-center justify-between gap-3 sm:px-6">
             <div class="flex-1 min-w-0">
-              <p class="text-sm font-medium text-indigo-600 truncate">
-                Period: <%= run.period_year %> / <%= run.period_month.to_s.rjust(2, '0') %>
+              <div class="flex items-center gap-2 flex-wrap">
+                <p class="text-sm font-bold text-gray-900">
+                  Period: <%= run.period_year %> / <%= run.period_month.to_s.rjust(2, '0') %>
+                </p>
+                <%
+                  badge_class =
+                    if run.exportable?
+                      "bg-green-100 text-green-800 border-green-300"
+                    elsif run.awaiting_approval?
+                      "bg-amber-100 text-amber-800 border-amber-300"
+                    elsif run.status == "rejected"
+                      "bg-red-100 text-red-700 border-red-300"
+                    else
+                      "bg-gray-100 text-gray-700 border-gray-300"
+                    end
+                %>
+                <span class="text-[11px] font-semibold uppercase px-2 py-0.5 rounded border <%= badge_class %>">
+                  <%= run.exportable? ? "Approved / Locked" : run.status.humanize %>
+                </span>
+                <% if run.awaiting_approval? %>
+                  <span class="text-[11px] text-amber-700 font-medium">Awaiting Manager Approval — Exports Locked</span>
+                <% elsif run.exportable? %>
+                  <span class="text-[11px] text-green-700 font-medium">Exports Unlocked</span>
+                <% end %>
+              </div>
+
+              <p class="mt-1 text-xs text-gray-500">
+                Total Net: <strong>ZMW <%= number_to_currency(run.total_net, unit: "") %></strong>
+                <% if run.cutoff_date %> · Cutoff: <%= run.cutoff_date %><% end %>
+                <% if run.payment_date %> · Payment: <%= run.payment_date %><% end %>
+                <% if run.submitted_at %> · Submitted <%= run.submitted_at.strftime("%d %b %Y %H:%M") %><% end %>
+                <% if run.approved_at %> · Approved <%= run.approved_at.strftime("%d %b %Y %H:%M") %><% end %>
               </p>
-              <p class="mt-1 text-sm text-gray-500">
-                Status: <span class="font-semibold uppercase"><%= run.status %></span> |
-                Total Net: ZMW <%= number_to_currency(run.total_net, unit: "") %>
-              </p>
+              <% if run.awaiting_approval? && run.submitted_by_id.nil? && run.status == "completed" %>
+                <p class="mt-1 text-[11px] text-gray-500 italic">Legacy run created before Maker-Checker — requires Payroll Manager approval to unlock exports.</p>
+              <% end %>
             </div>
-            <div>
-              <%= link_to "View Payslips", payroll_run_path(run), class: "inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700" %>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <% if current_user.can_approve_payroll? && run.awaiting_approval? %>
+                <%= button_to "Approve & Lock",
+                      approve_payroll_run_path(run),
+                      method: :post,
+                      class: "inline-flex items-center px-3 py-2 rounded shadow text-xs font-semibold text-white bg-green-700 hover:bg-green-800" %>
+              <% end %>
+
+              <%= link_to "View Payslips",
+                    payroll_run_path(run),
+                    class: "inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700" %>
             </div>
           </div>
         </li>
