@@ -79,3 +79,5 @@ gem "bcrypt", "~> 3.1"
 group :development, :test do
   gem "dotenv-rails"
 end
+
+gem "net-sftp", "~> 4.2"

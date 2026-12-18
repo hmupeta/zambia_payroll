@@ -86,6 +86,7 @@ Rails.application.routes.draw do
       get  :reconcile
       post :reconcile_submit
       post :submit_to_gateway
+      post :submit_sftp
       post :retry_failed
       post :simulate_webhook
     end

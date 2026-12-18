@@ -46,7 +46,7 @@ class PayrollSettingsController < ApplicationController
   def update_tenant_payout_settings
     return unless params[:tenant].present?
 
-    allowed = params[:tenant].permit(:payout_provider, :payout_base_url, :payout_api_key, :payout_api_secret, :payout_webhook_secret, :mobile_money_enabled)
+    allowed = params[:tenant].permit(:payout_provider, :payout_base_url, :payout_api_key, :payout_api_secret, :payout_webhook_secret, :mobile_money_enabled, :sftp_host, :sftp_port, :sftp_username, :sftp_password, :sftp_remote_path, :sftp_enabled)
     @tenant.update(allowed) if allowed.present?
   end
 

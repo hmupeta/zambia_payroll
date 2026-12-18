@@ -1,7 +1,7 @@
 class DisbursementBatchesController < ApplicationController
   before_action :require_tenant_login!
   before_action :set_tenant
-  before_action :set_batch, only: [:show, :mark_uploaded, :reconcile, :reconcile_submit, :submit_to_gateway, :retry_failed, :simulate_webhook]
+  before_action :set_batch, only: [:show, :mark_uploaded, :reconcile, :reconcile_submit, :submit_to_gateway, :submit_sftp, :retry_failed, :simulate_webhook]
 
   def index
     @batches = DisbursementBatch.includes(:payroll_run).order(created_at: :desc)
@@ -72,7 +72,7 @@ class DisbursementBatchesController < ApplicationController
     end
 
     result = Payroll::ReconcileBankStatement.call(batch: @batch, io: file)
-    notice = "Reconciliation complete: #{result.matched} line(s) matched."
+    notice = "Reconciliation complete (#{result.format}): #{result.matched} line(s) matched."
     notice += " #{result.unmatched.size} unmatched." if result.unmatched.any?
     flash[:alert] = result.errors.join(" ").presence
     redirect_to disbursement_batch_path(@batch), notice: notice
@@ -87,6 +87,20 @@ class DisbursementBatchesController < ApplicationController
       csv << ["PAY-1-2", "failed", "TXN123457", "Account closed"]
     end
     send_data csv_data, filename: "bank_reconciliation_template.csv", type: "text/csv"
+  end
+
+  def submit_sftp
+    unless @tenant.sftp_enabled?
+      return redirect_to disbursement_batch_path(@batch), alert: "SFTP is not enabled for this tenant. Configure it in Payroll Settings."
+    end
+
+    if @batch.status == "paid"
+      return redirect_to disbursement_batch_path(@batch), alert: "Batch already paid."
+    end
+
+    DisbursementSftpUploadJob.perform_later(@tenant.subdomain, @batch.id)
+    redirect_to disbursement_batch_path(@batch),
+                notice: "SFTP upload queued for #{@batch.filename}. Refresh in a moment to see the new status."
   end
 
   private

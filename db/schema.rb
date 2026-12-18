@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_215800) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_221037) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -316,6 +316,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_215800) do
     t.string "payout_api_secret"
     t.string "payout_webhook_secret"
     t.boolean "mobile_money_enabled", default: false, null: false
+    t.string "sftp_host"
+    t.integer "sftp_port", default: 22
+    t.string "sftp_username"
+    t.string "sftp_password"
+    t.string "sftp_remote_path"
+    t.boolean "sftp_enabled", default: false, null: false
     t.index ["subdomain"], name: "index_tenants_on_subdomain", unique: true
     t.index ["tpin"], name: "index_tenants_on_tpin"
   end

@@ -76,6 +76,36 @@
         </div>
       </div>
 
+      <hr>
+
+      <h2 class="font-bold text-gray-800 text-xs uppercase tracking-wide pt-2">SFTP Upload (Host-to-Host)</h2>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div class="col-span-2">
+          <label class="block font-medium text-gray-700">SFTP Host</label>
+          <input type="text" name="tenant[sftp_host]" value="<%= @tenant.sftp_host %>" placeholder="sftp.bank.example.zm" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700">Port</label>
+          <input type="number" name="tenant[sftp_port]" value="<%= @tenant.sftp_port || 22 %>" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+        <div class="flex items-center mt-5">
+          <input type="checkbox" name="tenant[sftp_enabled]" value="1" <%= "checked" if @tenant.sftp_enabled? %> class="rounded border-gray-300">
+          <label class="ml-2 text-gray-700">Enable SFTP Uploads</label>
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700">Username</label>
+          <input type="text" name="tenant[sftp_username]" value="<%= @tenant.sftp_username %>" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700">Password</label>
+          <input type="password" name="tenant[sftp_password]" value="<%= @tenant.sftp_password %>" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+        <div class="col-span-2">
+          <label class="block font-medium text-gray-700">Remote Path</label>
+          <input type="text" name="tenant[sftp_remote_path]" value="<%= @tenant.sftp_remote_path %>" placeholder="/incoming/payroll" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+      </div>
+
       <div class="pt-4">
         <%= f.submit "Save Settings", class: "bg-indigo-600 text-white px-5 py-2 rounded shadow font-medium hover:bg-indigo-700 cursor-pointer" %>
         <%= link_to "Cancel", payroll_settings_path, class: "ml-4 text-gray-600 hover:underline" %>

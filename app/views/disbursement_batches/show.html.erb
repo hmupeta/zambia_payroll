@@ -63,6 +63,14 @@
               class: "bg-sky-600 text-white px-3 py-2 rounded shadow hover:bg-sky-700 text-xs font-medium cursor-pointer" %>
       <% end %>
 
+      <% if @gateway_ready && @tenant.sftp_enabled? %>
+        <%= button_to "Submit via SFTP",
+              submit_sftp_disbursement_batch_path(@batch),
+              method: :post,
+              data: { turbo_confirm: "Upload #{@batch.filename} to #{@tenant.sftp_host}:#{@tenant.sftp_remote_path}?" },
+              class: "bg-fuchsia-600 text-white px-3 py-2 rounded shadow hover:bg-fuchsia-700 text-xs font-medium cursor-pointer" %>
+      <% end %>
+
       <% if @failed_count > 0 %>
         <%= button_to "Retry Failed (#{@failed_count})",
               retry_failed_disbursement_batch_path(@batch),

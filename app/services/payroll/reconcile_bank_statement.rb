@@ -2,7 +2,7 @@ require "csv"
 
 module Payroll
   class ReconcileBankStatement
-    Result = Data.define(:matched, :unmatched, :errors)
+    Result = Data.define(:matched, :unmatched, :errors, :format)
 
     def self.call(batch:, io:)
       new(batch: batch, io: io).call
@@ -17,6 +17,26 @@ module Payroll
       content = @io.respond_to?(:read) ? @io.read : @io.to_s
       content = content.dup.force_encoding("UTF-8").sub(/\A\xEF\xBB\xBF/, "")
 
+      format = StatementParsers::Detector.detect(content)
+
+      case format
+      when :csv
+        reconcile_csv(content, format)
+      when :mt940
+        txns = StatementParsers::Mt940Parser.parse(content)
+        apply_transactions(txns, format)
+      when :camt053
+        txns = StatementParsers::Camt053Parser.parse(content)
+        apply_transactions(txns, format)
+      else
+        raise ArgumentError, "Unknown statement format. Expected CSV, MT940 (:61: tags), or CAMT.053 XML."
+      end
+    end
+
+    private
+
+    # --- CSV path: our own template with reference,status,bank_txn_ref,failure_reason ---
+    def reconcile_csv(content, format)
       csv = CSV.parse(content, headers: true, header_converters: ->(h) { h.to_s.strip.downcase.gsub(/\s+/, "_") })
       missing = %w[reference status] - csv.headers.compact
       raise ArgumentError, "Missing required columns: #{missing.join(', ')}" if missing.any?
@@ -54,16 +74,57 @@ module Payroll
       end
 
       recompute_batch_status!
-      Result.new(matched: matched, unmatched: unmatched, errors: errors)
+      Result.new(matched: matched, unmatched: unmatched, errors: errors, format: format)
     end
 
-    private
+    # --- MT940 / CAMT.053 path: direction semantics from OUR account's point of view ---
+    # Debit on our account = money left us → payment succeeded (paid)
+    # Credit on our account = money came back → payment returned
+    def apply_transactions(txns, format)
+      matched = 0
+      unmatched = []
+      errors = []
+
+      txns.each do |txn|
+        ref = txn[:reference].to_s.strip
+        if ref.blank?
+          errors << "Transaction without reference — skipped."
+          next
+        end
+
+        line = @batch.lines.find_by(reference: ref)
+        if line.nil?
+          unmatched << "Reference '#{ref}' not found in this batch."
+          next
+        end
+
+        bank_ref = txn[:bank_txn_ref].presence || "TXN-#{SecureRandom.hex(4).upcase}"
+        occurred = txn[:value_date] ? Time.zone.parse(txn[:value_date].to_s) : Time.current
+
+        case txn[:direction]
+        when "debit"
+          line.update!(status: "paid", bank_txn_ref: bank_ref, paid_at: occurred, failure_reason: nil)
+          Payslip.where(id: line.payslip_id).update_all(status: "paid", updated_at: Time.current)
+        when "credit"
+          reason = txn[:raw_info].presence || "Payment returned / reversed"
+          line.update!(status: "returned", bank_txn_ref: bank_ref, failure_reason: reason)
+          Payslip.where(id: line.payslip_id).update_all(status: "failed", updated_at: Time.current)
+        else
+          errors << "Unknown direction '#{txn[:direction]}' for reference '#{ref}'."
+        end
+
+        matched += 1
+      end
+
+      recompute_batch_status!
+      Result.new(matched: matched, unmatched: unmatched, errors: errors, format: format)
+    end
 
     def recompute_batch_status!
       lines = @batch.lines.reload
       total = lines.count
       paid  = lines.where(status: "paid").count
-      failed = lines.where(status: "failed").count
+      failed = lines.where(status: %w[failed returned]).count
 
       if paid == total && total > 0
         @batch.update!(status: "paid")
