@@ -1,7 +1,7 @@
 class DisbursementBatchesController < ApplicationController
   before_action :require_tenant_login!
   before_action :set_tenant
-  before_action :set_batch, only: [:show, :mark_uploaded, :reconcile, :reconcile_submit]
+  before_action :set_batch, only: [:show, :mark_uploaded, :reconcile, :reconcile_submit, :submit_to_gateway, :retry_failed, :simulate_webhook]
 
   def index
     @batches = DisbursementBatch.includes(:payroll_run).order(created_at: :desc)
@@ -9,11 +9,57 @@ class DisbursementBatchesController < ApplicationController
 
   def show
     @lines = @batch.lines.includes(:payslip).order(:beneficiary_name)
+    @gateway_ready = %w[generated uploaded].include?(@batch.status)
+    @failed_count = @batch.lines.where(status: %w[failed returned]).count
+    @sandbox = (@tenant.payout_provider.presence || "sandbox").to_s.downcase == "sandbox"
   end
 
   def mark_uploaded
     @batch.mark_uploaded!(user: current_user, reference: params[:bank_reference].presence)
     redirect_to disbursement_batch_path(@batch), notice: "Batch marked as uploaded to bank."
+  end
+
+  def submit_to_gateway
+    res = Payroll::DisbursementBatchSubmitter.call(batch: @batch, tenant: @tenant)
+    redirect_to disbursement_batch_path(@batch),
+                notice: "Submitted to gateway: #{res[:submitted]} accepted, #{res[:failed]} failed."
+  rescue StandardError => e
+    redirect_to disbursement_batch_path(@batch), alert: "Gateway submission failed: #{e.message}"
+  end
+
+  def retry_failed
+    new_batch = Payroll::RetryFailedDisbursements.call(batch: @batch, tenant: @tenant)
+    redirect_to disbursement_batch_path(new_batch),
+                notice: "Retry batch created with #{new_batch.lines.count} line(s)."
+  rescue StandardError => e
+    redirect_to disbursement_batch_path(@batch), alert: "Retry failed: #{e.message}"
+  end
+
+  def simulate_webhook
+    # Sandbox helper: marks pending/submitted lines paid via WebhookProcessor
+    raise "Only available in sandbox" unless (@tenant.payout_provider.presence || "sandbox").to_s.downcase == "sandbox"
+
+    line = @batch.lines.where(status: %w[pending submitted]).first
+    if line.nil?
+      return redirect_to disbursement_batch_path(@batch), alert: "No pending/submitted lines to simulate."
+    end
+
+    payload = {
+      event_id: "sim-#{SecureRandom.hex(6)}",
+      reference: line.reference,
+      status: "paid",
+      provider_txn_id: line.provider_txn_id.presence || "SBX-#{SecureRandom.hex(4).upcase}"
+    }
+
+    Payroll::WebhookProcessor.call(
+      tenant: @tenant,
+      provider: (@tenant.payout_provider.presence || "sandbox"),
+      raw_body: payload.to_json,
+      signature: nil,
+      skip_signature: true
+    )
+
+    redirect_to disbursement_batch_path(@batch), notice: "Simulated paid webhook for #{line.reference}."
   end
 
   def reconcile
@@ -26,11 +72,9 @@ class DisbursementBatchesController < ApplicationController
     end
 
     result = Payroll::ReconcileBankStatement.call(batch: @batch, io: file)
-
     notice = "Reconciliation complete: #{result.matched} line(s) matched."
     notice += " #{result.unmatched.size} unmatched." if result.unmatched.any?
-    alert = result.errors.join(" ").presence
-    flash[:alert] = alert if alert
+    flash[:alert] = result.errors.join(" ").presence
     redirect_to disbursement_batch_path(@batch), notice: notice
   rescue StandardError => e
     redirect_to reconcile_disbursement_batch_path(@batch), alert: "Reconciliation failed: #{e.message}"

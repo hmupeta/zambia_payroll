@@ -1,8 +1,8 @@
-<div class="max-w-xl mx-auto py-8 px-4">
+<div class="max-w-3xl mx-auto py-8 px-4">
   <h1 class="text-2xl font-bold text-gray-800 mb-1">Edit Payroll Settings</h1>
   <p class="text-sm text-gray-500 mb-6">Restricted to Payroll Manager (Org Admin).</p>
 
-  <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200 mb-6">
     <%= form_with(model: @setting, url: payroll_settings_path, method: :patch, local: true, class: "space-y-4 text-sm") do |f| %>
       <% if @setting.errors.any? %>
         <div class="bg-red-50 border border-red-400 text-red-800 p-3 rounded text-xs">
@@ -30,7 +30,53 @@
         <%= f.label :require_maker_checker, "Require Maker-Checker approval before locking payroll", class: "text-gray-700" %>
       </div>
 
-      <div class="pt-2">
+      <hr>
+
+      <h2 class="font-bold text-gray-800 text-xs uppercase tracking-wide pt-2">GL Account Mapping (Sage 300 Journal)</h2>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <% @gl_keys.each do |k| %>
+          <div>
+            <label class="block font-medium text-gray-700 font-mono"><%= k %></label>
+            <input type="text" name="payroll_setting[gl_mappings][<%= k %>]" value="<%= @gl_map[k] %>" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+          </div>
+        <% end %>
+      </div>
+
+      <hr>
+
+      <h2 class="font-bold text-gray-800 text-xs uppercase tracking-wide pt-2">Payout Gateway Configuration</h2>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block font-medium text-gray-700">Provider</label>
+          <select name="tenant[payout_provider]" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+            <% %w[sandbox mtn_momo airtel_money lipila tilt].each do |p| %>
+              <option value="<%= p %>" <%= "selected" if (@tenant.payout_provider.presence || "sandbox") == p %>><%= p.humanize %></option>
+            <% end %>
+          </select>
+        </div>
+        <div class="flex items-center mt-5">
+          <input type="checkbox" name="tenant[mobile_money_enabled]" value="1" <%= "checked" if @tenant.mobile_money_enabled? %> class="rounded border-gray-300">
+          <label class="ml-2 text-gray-700">Enable Mobile Money Payouts</label>
+        </div>
+        <div class="col-span-2">
+          <label class="block font-medium text-gray-700">API Base URL</label>
+          <input type="text" name="tenant[payout_base_url]" value="<%= @tenant.payout_base_url %>" placeholder="https://provider.example.zm" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700">API Key</label>
+          <input type="text" name="tenant[payout_api_key]" value="<%= @tenant.payout_api_key %>" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700">API Secret</label>
+          <input type="password" name="tenant[payout_api_secret]" value="<%= @tenant.payout_api_secret %>" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+        <div class="col-span-2">
+          <label class="block font-medium text-gray-700">Webhook Signing Secret</label>
+          <input type="password" name="tenant[payout_webhook_secret]" value="<%= @tenant.payout_webhook_secret %>" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+      </div>
+
+      <div class="pt-4">
         <%= f.submit "Save Settings", class: "bg-indigo-600 text-white px-5 py-2 rounded shadow font-medium hover:bg-indigo-700 cursor-pointer" %>
         <%= link_to "Cancel", payroll_settings_path, class: "ml-4 text-gray-600 hover:underline" %>
       </div>

@@ -1,41 +1,75 @@
-<div class="max-w-3xl mx-auto py-8 px-4">
+<div class="max-w-4xl mx-auto py-8 px-4">
   <div class="flex justify-between items-center mb-6">
     <div>
       <h1 class="text-2xl font-bold text-gray-800">Payroll Period & Settings</h1>
-      <p class="text-sm text-gray-500">Default dates and controls used when defining monthly payroll periods.</p>
+      <p class="text-sm text-gray-500">Default dates, GL account mapping for Sage journals, and payout gateway configuration.</p>
     </div>
     <% if current_user.can_manage_payroll_settings? %>
       <%= link_to edit_payroll_settings_path, class: "inline-flex items-center gap-1.5 bg-indigo-600 text-white px-4 py-2 rounded shadow text-sm font-medium hover:bg-indigo-700" do %>
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-          <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
-        </svg>
         Edit Settings
       <% end %>
     <% end %>
   </div>
 
-  <div class="bg-white p-6 rounded-lg shadow border border-gray-200 text-sm space-y-3">
-    <div class="flex justify-between border-b pb-2">
-      <span class="text-gray-500">Default Cutoff Day (of month)</span>
-      <span class="font-semibold text-gray-900"><%= @setting.default_cutoff_day %></span>
+  <div class="grid md:grid-cols-2 gap-6 text-sm mb-6">
+    <div class="bg-white p-6 rounded-lg shadow border border-gray-200 space-y-3">
+      <h2 class="font-bold text-gray-800 border-b pb-2 mb-2 text-xs uppercase tracking-wide">Period Defaults</h2>
+      <div class="flex justify-between border-b pb-2">
+        <span class="text-gray-500">Default Cutoff Day</span>
+        <span class="font-semibold text-gray-900"><%= @setting.default_cutoff_day %></span>
+      </div>
+      <div class="flex justify-between border-b pb-2">
+        <span class="text-gray-500">Default Payment Day</span>
+        <span class="font-semibold text-gray-900"><%= @setting.default_payment_day %></span>
+      </div>
+      <div class="flex justify-between border-b pb-2">
+        <span class="text-gray-500">Currency</span>
+        <span class="font-semibold text-gray-900"><%= @setting.currency %></span>
+      </div>
+      <div class="flex justify-between pb-2">
+        <span class="text-gray-500">Maker-Checker Required</span>
+        <span class="font-semibold <%= @setting.require_maker_checker? ? 'text-green-700' : 'text-amber-700' %>">
+          <%= @setting.require_maker_checker? ? "Yes" : "No" %>
+        </span>
+      </div>
     </div>
-    <div class="flex justify-between border-b pb-2">
-      <span class="text-gray-500">Default Payment Day (of month)</span>
-      <span class="font-semibold text-gray-900"><%= @setting.default_payment_day %></span>
-    </div>
-    <div class="flex justify-between border-b pb-2">
-      <span class="text-gray-500">Currency</span>
-      <span class="font-semibold text-gray-900"><%= @setting.currency %></span>
-    </div>
-    <div class="flex justify-between pb-2">
-      <span class="text-gray-500">Maker-Checker Approval Required</span>
-      <span class="font-semibold <%= @setting.require_maker_checker? ? 'text-green-700' : 'text-amber-700' %>">
-        <%= @setting.require_maker_checker? ? "Yes" : "No" %>
-      </span>
+
+    <div class="bg-white p-6 rounded-lg shadow border border-gray-200 space-y-3">
+      <h2 class="font-bold text-gray-800 border-b pb-2 mb-2 text-xs uppercase tracking-wide">Payout Gateway</h2>
+      <div class="flex justify-between border-b pb-2">
+        <span class="text-gray-500">Provider</span>
+        <span class="font-semibold uppercase text-indigo-700"><%= (@tenant.payout_provider.presence || "sandbox").humanize %></span>
+      </div>
+      <div class="flex justify-between border-b pb-2">
+        <span class="text-gray-500">Mobile Money Enabled</span>
+        <span class="font-semibold"><%= @tenant.mobile_money_enabled? ? "Yes" : "No" %></span>
+      </div>
+      <div class="flex justify-between border-b pb-2">
+        <span class="text-gray-500">API Base URL</span>
+        <span class="text-xs font-mono"><%= @tenant.payout_base_url.presence || "—" %></span>
+      </div>
+      <div class="flex justify-between border-b pb-2">
+        <span class="text-gray-500">Webhook Secret Set</span>
+        <span class="font-semibold"><%= @tenant.payout_webhook_secret.present? ? "Yes" : "No (sandbox default)" %></span>
+      </div>
+      <p class="text-[11px] text-gray-500 pt-1">Webhook endpoint: <span class="font-mono">POST /webhooks/disbursements/:tenant/:provider</span></p>
     </div>
   </div>
 
-  <div class="mt-6 text-xs text-gray-500">
-    Only <strong>Payroll Manager</strong> can edit these defaults. <strong>Payroll Officers</strong> can view them and override cutoff/payment dates when starting a specific payroll run.
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200 text-sm">
+    <h2 class="font-bold text-gray-800 border-b pb-2 mb-3 text-xs uppercase tracking-wide">Sage 300 Journal GL Mapping</h2>
+    <table class="w-full text-xs">
+      <thead class="text-gray-500 border-b">
+        <tr><th class="text-left py-2">Ledger Key</th><th class="text-left py-2">GL Account Code</th></tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @gl_keys.each do |k| %>
+          <tr>
+            <td class="py-1.5 font-mono text-gray-600"><%= k %></td>
+            <td class="py-1.5 font-semibold text-gray-900"><%= @gl_map[k] %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
   </div>
 </div>

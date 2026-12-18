@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<body style="font-family: Arial, sans-serif; background:#f8fafc; padding:24px;">
+  <div style="max-width:600px; margin:auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:24px;">
+    <h1 style="font-size:18px; color:#0f172a;">Statutory Filing Reminder — <%= @tenant.name %></h1>
+    <p style="color:#475569; font-size:14px;">Hello <%= @user.name %>,</p>
+    <p style="color:#475569; font-size:14px;">The following statutory filings are overdue or due within the next 7 days:</p>
+    <table style="width:100%; border-collapse:collapse; font-size:13px; margin:16px 0;">
+      <thead>
+        <tr style="background:#f1f5f9; text-align:left;">
+          <th style="padding:8px; border:1px solid #e2e8f0;">Filing</th>
+          <th style="padding:8px; border:1px solid #e2e8f0;">Period</th>
+          <th style="padding:8px; border:1px solid #e2e8f0;">Due Date</th>
+          <th style="padding:8px; border:1px solid #e2e8f0;">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @filings.each do |f| %>
+          <tr>
+            <td style="padding:8px; border:1px solid #e2e8f0; text-transform:uppercase;"><%= f.filing_type %></td>
+            <td style="padding:8px; border:1px solid #e2e8f0;"><%= f.filing_type == "wcfcb" ? f.period_year : "#{f.period_year}/#{f.period_month.to_s.rjust(2, '0')}" %></td>
+            <td style="padding:8px; border:1px solid #e2e8f0;"><%= f.due_date %></td>
+            <td style="padding:8px; border:1px solid #e2e8f0;"><%= f.overdue? ? "OVERDUE" : f.status.upcase %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <p style="margin-top:16px;">
+      <a href="<%= @portal_url %>" style="background:#4f46e5; color:#fff; text-decoration:none; padding:10px 18px; border-radius:6px; font-size:13px; font-weight:bold;">Open Filing Calendar</a>
+    </p>
+    <p style="color:#64748b; font-size:12px; margin-top:20px;">You are receiving this because you are a Payroll Manager for <%= @tenant.name %>.</p>
+  </div>
+</body>
+</html>

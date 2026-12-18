@@ -1,5 +1,5 @@
 class DisbursementLine < ApplicationRecord
-  STATUSES = %w[pending paid failed returned].freeze
+  STATUSES = %w[pending submitted paid failed returned].freeze
 
   belongs_to :disbursement_batch
   belongs_to :payslip

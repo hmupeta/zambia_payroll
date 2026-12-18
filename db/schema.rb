@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_102512) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_214249) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -43,7 +43,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_102512) do
     t.text "notes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["payroll_run_id", "bank_key"], name: "idx_batches_run_bank", unique: true
+    t.string "channel", default: "bank_file", null: false
+    t.bigint "parent_batch_id"
+    t.datetime "submitted_at"
+    t.string "provider_batch_ref"
+    t.index ["parent_batch_id"], name: "index_disbursement_batches_on_parent_batch_id"
     t.index ["payroll_run_id"], name: "index_disbursement_batches_on_payroll_run_id"
   end
 
@@ -61,6 +65,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_102512) do
     t.datetime "paid_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "provider_txn_id"
+    t.string "payment_method", default: "bank", null: false
+    t.string "wallet_number"
+    t.integer "attempt", default: 1, null: false
     t.index ["disbursement_batch_id"], name: "index_disbursement_lines_on_disbursement_batch_id"
     t.index ["payslip_id"], name: "index_disbursement_lines_on_payslip_id"
     t.index ["reference"], name: "index_disbursement_lines_on_reference", unique: true
@@ -113,6 +121,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_102512) do
     t.boolean "portal_active", default: false, null: false
     t.bigint "user_id"
     t.bigint "line_manager_id"
+    t.string "payment_method", default: "bank", null: false
+    t.string "mobile_money_provider"
+    t.string "mobile_money_number"
     t.index ["email_address"], name: "index_employees_on_email_address", unique: true
     t.index ["line_manager_id"], name: "index_employees_on_line_manager_id"
     t.index ["napsa_number"], name: "index_employees_on_napsa_number"
@@ -280,6 +291,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_102512) do
     t.string "wcfcb_employer_no"
     t.string "wcfcb_sector_code"
     t.decimal "wcfcb_rate", precision: 8, scale: 5, default: "0.005"
+    t.string "payout_provider", default: "sandbox"
+    t.string "payout_base_url"
+    t.string "payout_api_key"
+    t.string "payout_api_secret"
+    t.string "payout_webhook_secret"
+    t.boolean "mobile_money_enabled", default: false, null: false
     t.index ["subdomain"], name: "index_tenants_on_subdomain", unique: true
     t.index ["tpin"], name: "index_tenants_on_tpin"
   end
@@ -298,6 +315,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_102512) do
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["tenant_id"], name: "index_users_on_tenant_id"
+  end
+
+  create_table "webhook_events", force: :cascade do |t|
+    t.string "provider", null: false
+    t.string "event_id", null: false
+    t.string "reference"
+    t.string "status"
+    t.jsonb "payload", default: {}, null: false
+    t.datetime "processed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["provider", "event_id"], name: "idx_webhook_events_provider_event", unique: true
+    t.index ["reference"], name: "index_webhook_events_on_reference"
   end
 
   add_foreign_key "dependants", "employees"

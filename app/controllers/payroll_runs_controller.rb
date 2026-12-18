@@ -12,12 +12,13 @@ class PayrollRunsController < ApplicationController
 
   def index
     @payroll_runs = PayrollRun.order(period_year: :desc, period_month: :desc)
+    @batches_by_run = DisbursementBatch.all.group_by(&:payroll_run_id)
     @employees_count = Employee.ready_for_payroll.count
     @setting = PayrollSetting.current
 
     ready = Employee.ready_for_payroll.to_a
     @bank_breakdown = ready.group_by do |emp|
-      Payroll::GroupPayslipsByBank.normalize_bank(emp.bank_name)
+      (emp.respond_to?(:payout_bank_key) ? emp.payout_bank_key : Payroll::GroupPayslipsByBank.normalize_bank(emp.bank_name))
     end.transform_values(&:size)
 
     @missing_bank_count = ready.count do |emp|

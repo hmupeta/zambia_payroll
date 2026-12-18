@@ -19,7 +19,7 @@
         </p>
       <% end %>
     </div>
-    <span class="text-xs font-semibold uppercase px-3 py-1 rounded-full border <%= @batch.badge_class %>"><%= @batch.status.humanize %></span>
+    <div class="flex items-center gap-2"><span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded border border-slate-300 bg-slate-100 text-slate-700"><%= @batch.channel.humanize %></span><span class="text-xs font-semibold uppercase px-3 py-1 rounded-full border <%= @batch.badge_class %>"><%= @batch.status.humanize %></span></div>
   </div>
 
   <div class="grid md:grid-cols-3 gap-4 mb-6 text-sm">
@@ -54,6 +54,29 @@
       <%= link_to "Reconcile Bank Statement",
             reconcile_disbursement_batch_path(@batch),
             class: "bg-emerald-600 text-white px-3 py-2 rounded shadow hover:bg-emerald-700 text-xs font-medium" %>
+
+      <% if @gateway_ready %>
+        <%= button_to "Submit via Payout Gateway",
+              submit_to_gateway_disbursement_batch_path(@batch),
+              method: :post,
+              data: { turbo_confirm: "Submit #{@batch.lines.count} line(s) to payout gateway?" },
+              class: "bg-sky-600 text-white px-3 py-2 rounded shadow hover:bg-sky-700 text-xs font-medium cursor-pointer" %>
+      <% end %>
+
+      <% if @failed_count > 0 %>
+        <%= button_to "Retry Failed (#{@failed_count})",
+              retry_failed_disbursement_batch_path(@batch),
+              method: :post,
+              data: { turbo_confirm: "Create a retry batch for #{@failed_count} failed line(s)?" },
+              class: "bg-rose-600 text-white px-3 py-2 rounded shadow hover:bg-rose-700 text-xs font-medium cursor-pointer" %>
+      <% end %>
+
+      <% if @sandbox && @batch.lines.where(status: %w[pending submitted]).exists? %>
+        <%= button_to "Simulate Paid Webhook (Sandbox)",
+              simulate_webhook_disbursement_batch_path(@batch),
+              method: :post,
+              class: "bg-purple-600 text-white px-3 py-2 rounded shadow hover:bg-purple-700 text-xs font-medium cursor-pointer" %>
+      <% end %>
     </div>
     <% if @batch.status != "generated" %>
       <p class="text-xs text-gray-500 mt-2">

@@ -123,6 +123,21 @@
         <%= form.label :bank_account_number, class: "block font-medium text-gray-700" %>
         <%= form.text_field :bank_account_number, class: input_class %>
       </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm mt-4 pt-3 border-t border-gray-100">
+      <div>
+        <%= form.label :payment_method, "Payment Method", class: "block font-medium text-gray-700" %>
+        <%= form.select :payment_method, [["Bank Account", "bank"], ["Mobile Money", "mobile_money"]], {}, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :mobile_money_provider, "Mobile Money Provider", class: "block font-medium text-gray-700" %>
+        <%= form.select :mobile_money_provider, ["MTN", "Airtel", "Zamtel"], { include_blank: true }, class: input_class %>
+      </div>
+      <div>
+        <%= form.label :mobile_money_number, "Wallet Number", class: "block font-medium text-gray-700" %>
+        <%= form.text_field :mobile_money_number, placeholder: "e.g. 0977123456", class: input_class %>
+      </div>
+    </div>
     </div>
   </div>
 

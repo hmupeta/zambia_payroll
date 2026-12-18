@@ -253,7 +253,7 @@ class EmployeesController < ApplicationController
       :job_title, :nature_of_employment, :place_of_engagement, :working_hours,
       :basic_salary, :housing_allowance, :transport_allowance, :other_allowances,
       :overtime, :bonus, :disabled, :status, :hire_date, :termination_date,
-      :bank_name, :bank_branch, :bank_account_number,
+      :bank_name, :bank_branch, :bank_account_number, :payment_method, :mobile_money_provider, :mobile_money_number,
       :next_of_kin_name, :next_of_kin_relationship, :next_of_kin_phone, :dependants_count,
       :email_address, :password, :password_confirmation, :portal_active,
       :user_id, :line_manager_id

@@ -158,6 +158,16 @@
                 <% end %>
               </div>
 
+              <% batches = (@batches_by_run && @batches_by_run[run.id]) || [] %>
+              <% if batches.any? %>
+                <div class="mt-1 flex flex-wrap gap-1.5">
+                  <% batches.each do |b| %>
+                    <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded border <%= b.badge_class %>">
+                      <%= b.bank_key.upcase %>: <%= b.status.humanize %>
+                    </span>
+                  <% end %>
+                </div>
+              <% end %>
               <p class="mt-1 text-xs text-gray-500">
                 Total Net: <strong>ZMW <%= number_to_currency(run.total_net, unit: "") %></strong>
                 <% if run.cutoff_date %> · Cutoff: <%= run.cutoff_date %><% end %>

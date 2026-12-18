@@ -2,7 +2,12 @@ module Payroll
   class GroupPayslipsByBank
     def self.call(payroll_run)
       payroll_run.payslips.includes(:employee).group_by do |payslip|
-        normalize_bank(payslip.employee.bank_name)
+        emp = payslip.employee
+        if emp.respond_to?(:payout_bank_key)
+          emp.payout_bank_key
+        else
+          normalize_bank(emp.bank_name)
+        end
       end
     end
 

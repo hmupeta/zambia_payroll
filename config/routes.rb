@@ -74,11 +74,18 @@ Rails.application.routes.draw do
     end
   end
 
+  namespace :webhooks do
+    post "disbursements/:tenant_subdomain/:provider", to: "disbursements#create", as: :disbursements
+  end
+
   resources :disbursement_batches, only: [:index, :show] do
     member do
       post :mark_uploaded
       get  :reconcile
       post :reconcile_submit
+      post :submit_to_gateway
+      post :retry_failed
+      post :simulate_webhook
     end
     collection do
       get :statement_template

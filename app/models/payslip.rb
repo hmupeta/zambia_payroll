@@ -29,7 +29,12 @@ class Payslip < ApplicationRecord
     )
   end
 
+  # Only block updates once the payslip is persisted AND its parent run
+  # is approved/locked. New payslips can still be created (e.g. seed, tests,
+  # direct admin creation) even if the run is locked.
   def readonly?
+    return false unless persisted?
+
     super || payroll_run&.locked? || payroll_run&.status.in?(%w[approved locked]) || false
   end
 end
