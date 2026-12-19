@@ -150,7 +150,13 @@ Rails.application.routes.draw do
     end
 
     resource :profile, only: [:show], controller: "profiles" do
-      post :create_bank_request
+          post :create_bank_request
+        end
+        resource :attendance, only: [:show], controller: "attendance" do
+      member do
+        post :clock_in
+        post :clock_out
+      end
     end
   end
 
@@ -158,4 +164,5 @@ Rails.application.routes.draw do
     resources :statutory_parameters, only: [:index, :new, :create]
     resources :paye_bands, only: [:index, :new, :create]
   end
+  resources :attendance_reports, only: [:index]
 end

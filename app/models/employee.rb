@@ -11,6 +11,7 @@ class Employee < ApplicationRecord
   has_many :dependants, dependent: :destroy
   has_many :profile_change_requests, dependent: :destroy
   has_many :payslips
+  has_many :attendance_entries, dependent: :destroy
 
   validates :first_name, presence: true
   validates :last_name, presence: true
