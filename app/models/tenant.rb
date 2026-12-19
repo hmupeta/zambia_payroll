@@ -8,10 +8,6 @@ class Tenant < ApplicationRecord
 
   validates :name, presence: true
   validates :subdomain, format: { with: /\A[a-z][a-z0-9_-]*\z/, message: "must start with a lowercase letter and contain only lowercase letters, digits, underscores, and hyphens" }
-  validates :subdomain, format: {
-    with: /\A[a-z][a-z0-9_]*\z/,
-    message: "must start with a lowercase letter and contain only lowercase letters, digits, and underscores"
-  }
   validates :status, inclusion: { in: STATUSES }
   validates :wcfcb_rate, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 0.1 }, allow_nil: true
 
