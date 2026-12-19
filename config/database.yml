@@ -22,8 +22,12 @@ test:
   database: zambia_payroll_test
 
 production:
-  <<: *default
-  # This single line is the magic bullet for Render + Neon.
-  # Rails will automatically parse the host, username, password, 
-  # database name, and SSL requirements from this environment variable.
-  url: <%= ENV["DATABASE_URL"] %>
+  primary: &primary_production
+    <<: *default
+    url: <%= ENV["DATABASE_URL"] %>
+  cable:
+    <<: *primary_production
+  queue:
+    <<: *primary_production
+  cache:
+    <<: *primary_production
