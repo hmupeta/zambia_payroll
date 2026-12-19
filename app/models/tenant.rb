@@ -7,7 +7,7 @@ class Tenant < ApplicationRecord
   STATUSES = %w[pending provisioning active failed suspended].freeze
 
   validates :name, presence: true
-  validates :subdomain, presence: true, uniqueness: true
+  validates :subdomain, format: { with: /\A[a-z][a-z0-9_-]*\z/, message: "must start with a lowercase letter and contain only lowercase letters, digits, underscores, and hyphens" }
   validates :subdomain, format: {
     with: /\A[a-z][a-z0-9_]*\z/,
     message: "must start with a lowercase letter and contain only lowercase letters, digits, and underscores"
