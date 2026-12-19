@@ -10,9 +10,30 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_221037) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_000123) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "attendance_entries", force: :cascade do |t|
+    t.bigint "employee_id", null: false
+    t.date "work_date", null: false
+    t.datetime "clock_in_at", null: false
+    t.datetime "clock_out_at"
+    t.decimal "clock_in_lat", precision: 10, scale: 6
+    t.decimal "clock_in_lng", precision: 10, scale: 6
+    t.decimal "clock_out_lat", precision: 10, scale: 6
+    t.decimal "clock_out_lng", precision: 10, scale: 6
+    t.decimal "hours_worked", precision: 6, scale: 2, default: "0.0"
+    t.decimal "overtime_hours", precision: 6, scale: 2, default: "0.0"
+    t.string "status", default: "clocked_in", null: false
+    t.string "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["employee_id", "work_date"], name: "idx_attendance_emp_date", unique: true
+    t.index ["employee_id"], name: "index_attendance_entries_on_employee_id"
+    t.index ["status"], name: "index_attendance_entries_on_status"
+    t.index ["work_date"], name: "index_attendance_entries_on_work_date"
+  end
 
   create_table "audit_events", force: :cascade do |t|
     t.bigint "user_id"
@@ -225,6 +246,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_221037) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.jsonb "gl_mappings", default: {}, null: false
+    t.decimal "standard_working_hours_per_day", precision: 5, scale: 2, default: "8.0", null: false
+    t.integer "working_days_per_month", default: 22, null: false
+    t.decimal "overtime_multiplier", precision: 5, scale: 2, default: "1.5", null: false
+    t.boolean "auto_attendance_overtime", default: true, null: false
+    t.integer "bank_change_cooling_days", default: 7, null: false
   end
 
   create_table "payslips", force: :cascade do |t|
@@ -247,6 +273,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_221037) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.decimal "wc_employer", precision: 12, scale: 2, default: "0.0"
+    t.decimal "overtime", precision: 12, scale: 2, default: "0.0", null: false
     t.index ["employee_id"], name: "index_payslips_on_employee_id"
     t.index ["payroll_run_id", "employee_id"], name: "index_payslips_on_payroll_run_id_and_employee_id", unique: true
     t.index ["payroll_run_id"], name: "index_payslips_on_payroll_run_id"
@@ -264,6 +291,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_221037) do
     t.text "review_note"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "effective_at"
+    t.datetime "applied_at"
     t.index ["employee_id", "status"], name: "index_profile_change_requests_on_employee_id_and_status"
     t.index ["employee_id"], name: "index_profile_change_requests_on_employee_id"
   end
@@ -355,6 +384,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_221037) do
     t.index ["reference"], name: "index_webhook_events_on_reference"
   end
 
+  add_foreign_key "attendance_entries", "employees"
   add_foreign_key "dependants", "employees"
   add_foreign_key "disbursement_batches", "payroll_runs"
   add_foreign_key "disbursement_lines", "disbursement_batches"

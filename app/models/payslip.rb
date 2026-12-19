@@ -16,6 +16,7 @@ class Payslip < ApplicationRecord
       status: 'calculated',
       gross_pay: result.gross_pay,
       basic_salary: result.basic_salary,
+      overtime: result.respond_to?(:overtime_used) ? result.overtime_used : employee.overtime,
       napsa_insurable_earnings: result.napsa_insurable_earnings,
       napsa_employee: result.napsa_employee,
       napsa_employer: result.napsa_employer,
@@ -29,9 +30,6 @@ class Payslip < ApplicationRecord
     )
   end
 
-  # Only block updates once the payslip is persisted AND its parent run
-  # is approved/locked. New payslips can still be created (e.g. seed, tests,
-  # direct admin creation) even if the run is locked.
   def readonly?
     return false unless persisted?
 

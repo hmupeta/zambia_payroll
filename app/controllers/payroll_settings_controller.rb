@@ -56,7 +56,7 @@ class PayrollSettingsController < ApplicationController
 
   def setting_params
     params.require(:payroll_setting).permit(
-      :default_cutoff_day, :default_payment_day, :currency, :require_maker_checker
+      :default_cutoff_day, :default_payment_day, :currency, :require_maker_checker, :standard_working_hours_per_day, :working_days_per_month, :overtime_multiplier, :auto_attendance_overtime, :bank_change_cooling_days
     )
   end
 end

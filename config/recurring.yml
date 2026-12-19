@@ -14,6 +14,9 @@ development:
   disbursements_poll:
     class: PollSubmittedDisbursementsJob
     schedule: "every 15 minutes"
+  profile_change_materializer:
+    class: ProfileChangeRequestMaterializerJob
+    schedule: "every day at 1am"
 
 test:
   <<: *default
@@ -29,3 +32,6 @@ production:
   disbursements_poll:
     class: PollSubmittedDisbursementsJob
     schedule: "every 15 minutes"
+  profile_change_materializer:
+    class: ProfileChangeRequestMaterializerJob
+    schedule: "every day at 1am"

@@ -4,6 +4,7 @@ module Payroll
 
   class CalculateStatutoryDeductions
     Result = Data.define(
+      :overtime_used,
       :gross_pay,
       :basic_salary,
       :napsa_insurable_earnings,
@@ -18,17 +19,19 @@ module Payroll
       :trace
     )
 
-    def self.call(employee, as_of: Date.current)
-      new(employee, as_of).call
+    def self.call(employee, as_of: Date.current, overtime_override: nil)
+      new(employee, as_of, overtime_override: overtime_override).call
     end
 
-    def initialize(employee, as_of)
+    def initialize(employee, as_of, overtime_override: nil)
       @employee = employee
       @as_of = as_of
+      @overtime_override = overtime_override
     end
 
     def call
-      gross = money(@employee.gross_pay)
+      overtime_used = @overtime_override.nil? ? @employee.overtime.to_d : @overtime_override.to_d
+      gross = money(compute_gross(overtime_used))
       basic = money(@employee.basic_salary)
 
       napsa_rate          = param("napsa_employee_rate")
@@ -62,6 +65,7 @@ module Payroll
       net_pay = gross - napsa_employee - paye - nhima_employee
 
       Result.new(
+        overtime_used: overtime_used,
         gross_pay: gross,
         basic_salary: basic,
         napsa_insurable_earnings: napsa_base,
@@ -89,6 +93,12 @@ module Payroll
           net_pay: net_pay
         )
       )
+    end
+
+
+    def compute_gross(overtime_amount)
+      @employee.basic_salary.to_d + @employee.housing_allowance.to_d + @employee.transport_allowance.to_d +
+        @employee.other_allowances.to_d + overtime_amount + @employee.bonus.to_d
     end
 
     private

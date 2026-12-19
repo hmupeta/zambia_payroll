@@ -1,0 +1,263 @@
+<%
+  ess_mode       = controller_path.start_with?("my/")
+  bg_main        = ess_mode ? "bg-emerald-950" : "bg-indigo-950"
+  text_default   = ess_mode ? "text-emerald-200" : "text-indigo-200"
+  text_section   = ess_mode ? "text-emerald-400" : "text-indigo-400"
+  active_item    = "bg-white/15 text-white"
+  hover_item     = "hover:bg-white/5 hover:text-white"
+  base           = "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition"
+  inactive_cls   = "#{base} #{text_default} #{hover_item}"
+  active_cls     = "#{base} #{active_item}"
+%>
+
+<aside class="<%= bg_main %> text-white fixed md:static inset-y-0 left-0 z-40 w-64 flex flex-col -translate-x-full peer-checked:translate-x-0 md:translate-x-0 transition-transform duration-200 overflow-hidden">
+  <!-- Brand -->
+  <div class="px-5 py-5 border-b border-white/10 flex-shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="h-9 w-9 rounded-lg <%= ess_mode ? 'bg-gradient-to-br from-emerald-300 to-teal-500' : 'bg-gradient-to-br from-indigo-400 to-sky-500' %> flex items-center justify-center font-black text-slate-900">Z</div>
+      <div class="min-w-0">
+        <p class="font-bold text-sm leading-tight truncate"><%= @tenant&.name || "Zambia Payroll" %></p>
+        <p class="text-[11px] <%= text_default %> truncate"><%= ess_mode ? "Employee Self-Service" : "HR & Payroll" %></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+    <% if ess_mode %>
+      <% if current_employee %>
+        <div>
+          <p class="px-3 text-[10px] uppercase tracking-wider <%= text_section %> font-bold mb-2">Overview</p>
+          <ul class="space-y-0.5">
+            <li>
+              <%= link_to my_root_path, class: current_page?(my_root_path) ? active_cls : inactive_cls do %>
+                <%= nav_icon :home %>
+                <span>Dashboard</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to my_payslips_path, class: nav_active?(:payslips) ? active_cls : inactive_cls do %>
+                <%= nav_icon :document_text %>
+                <span>My Payslips</span>
+              <% end %>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="px-3 text-[10px] uppercase tracking-wider <%= text_section %> font-bold mb-2">Leave & Family</p>
+          <ul class="space-y-0.5">
+            <li>
+              <%= link_to my_leave_requests_path, class: nav_active?(:leave_requests) ? active_cls : inactive_cls do %>
+                <%= nav_icon :calendar %>
+                <span>Leave</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to my_family_path, class: nav_active?(:family) ? active_cls : inactive_cls do %>
+                <%= nav_icon :heart %>
+                <span>Family & Dependants</span>
+              <% end %>
+            </li>
+            <% if current_employee.line_manager? %>
+              <li>
+                <%= link_to my_team_leave_requests_path, class: nav_active?(:team_leave_requests) ? active_cls : inactive_cls do %>
+                  <%= nav_icon :check_circle %>
+                  <span>Team Approvals</span>
+                <% end %>
+              </li>
+            <% end %>
+            <li>
+              <%= link_to my_profile_path, class: nav_active?(:profiles) ? active_cls : inactive_cls do %>
+                <%= nav_icon :user_circle %>
+                <span>My Profile</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to my_attendance_path, class: nav_active?(:attendance) ? active_cls : inactive_cls do %>
+                <%= nav_icon :check_circle %>
+                <span>My Attendance</span>
+              <% end %>
+            </li>
+          </ul>
+        </div>
+      <% end %>
+
+    <% elsif current_user %>
+      <% if current_user.system_admin? %>
+        <div>
+          <p class="px-3 text-[10px] uppercase tracking-wider <%= text_section %> font-bold mb-2">System</p>
+          <ul class="space-y-0.5">
+            <li>
+              <%= link_to admin_paye_bands_path, class: nav_active?(:paye_bands) ? active_cls : inactive_cls do %>
+                <%= nav_icon :table_cells %>
+                <span>PAYE Bands</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to admin_statutory_parameters_path, class: nav_active?(:statutory_parameters) ? active_cls : inactive_cls do %>
+                <%= nav_icon :adjustments %>
+                <span>Statutory Parameters</span>
+              <% end %>
+            </li>
+          </ul>
+        </div>
+      <% else %>
+        <!-- Staff tenant nav -->
+        <div>
+          <p class="px-3 text-[10px] uppercase tracking-wider <%= text_section %> font-bold mb-2">Overview</p>
+          <ul class="space-y-0.5">
+            <li>
+              <%= link_to dashboard_path, class: current_page?(dashboard_path) ? active_cls : inactive_cls do %>
+                <%= nav_icon :home %>
+                <span>Dashboard</span>
+              <% end %>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="px-3 text-[10px] uppercase tracking-wider <%= text_section %> font-bold mb-2">Payroll</p>
+          <ul class="space-y-0.5">
+            <li>
+              <%= link_to payroll_runs_path, class: nav_active?(:payroll_runs) ? active_cls : inactive_cls do %>
+                <%= nav_icon :calculator %>
+                <span>Payroll Runs</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to payroll_settings_path, class: nav_active?(:payroll_settings) ? active_cls : inactive_cls do %>
+                <%= nav_icon :cog %>
+                <span>Payroll Settings</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to statutory_filings_path, class: nav_active?(:statutory_filings) ? active_cls : inactive_cls do %>
+                <%= nav_icon :clipboard %>
+                <span>Filings</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to disbursement_batches_path, class: nav_active?(:disbursement_batches) ? active_cls : inactive_cls do %>
+                <%= nav_icon :banknotes %>
+                <span>Disbursements</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to reports_path, class: nav_active?(:reports) ? active_cls : inactive_cls do %>
+                <%= nav_icon :chart_bar %>
+                <span>Reports</span>
+              <% end %>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="px-3 text-[10px] uppercase tracking-wider <%= text_section %> font-bold mb-2">HR</p>
+          <ul class="space-y-0.5">
+            <li>
+              <%= link_to employees_path, class: nav_active?(:employees) ? active_cls : inactive_cls do %>
+                <%= nav_icon :users %>
+                <span>Employees</span>
+              <% end %>
+            </li>
+            <% if current_user.can_approve_leave? %>
+              <li>
+                <%= link_to leave_requests_path, class: nav_active?(:leave_requests) ? active_cls : inactive_cls do %>
+                  <%= nav_icon :calendar %>
+                  <span>Leave</span>
+                  <% pending_leave = LeaveRequest.where(status: "pending").count %>
+                  <% if pending_leave > 0 %>
+                    <span class="ml-auto bg-amber-400 text-indigo-900 text-[10px] px-1.5 rounded font-bold"><%= pending_leave %></span>
+                  <% end %>
+                <% end %>
+              </li>
+            <% end %>
+            <% if current_user.can_approve_profile_changes? %>
+              <li>
+                <%= link_to profile_change_requests_path, class: nav_active?(:profile_change_requests) ? active_cls : inactive_cls do %>
+                  <%= nav_icon :arrow_uturn %>
+                  <span>Profile Changes</span>
+                  <% pending_pcr = ProfileChangeRequest.where(status: "pending").count %>
+                  <% if pending_pcr > 0 %>
+                    <span class="ml-auto bg-amber-400 text-indigo-900 text-[10px] px-1.5 rounded font-bold"><%= pending_pcr %></span>
+                  <% end %>
+                <% end %>
+              </li>
+            <% end %>
+            <% if Employee.exists?(user_id: current_user.id) %>
+              <li>
+                <%= link_to my_leave_index_path, class: nav_active?(:my_leave) ? active_cls : inactive_cls do %>
+                  <%= nav_icon :briefcase %>
+                  <span>My Leave</span>
+                <% end %>
+              </li>
+            <% end %>
+            <li>
+              <%= link_to attendance_reports_path, class: nav_active?(:attendance_reports) ? active_cls : inactive_cls do %>
+                <%= nav_icon :check_circle %>
+                <span>Attendance</span>
+              <% end %>
+            </li>
+          </ul>
+        </div>
+
+        <% if current_user.can_manage_users? || current_user.can_approve_payroll? %>
+          <div>
+            <p class="px-3 text-[10px] uppercase tracking-wider <%= text_section %> font-bold mb-2">Administration</p>
+            <ul class="space-y-0.5">
+              <% if current_user.can_manage_users? %>
+                <li>
+                  <%= link_to users_path, class: nav_active?(:users) ? active_cls : inactive_cls do %>
+                    <%= nav_icon :users %>
+                    <span>Users</span>
+                  <% end %>
+                </li>
+              <% end %>
+              <% if current_user.can_approve_payroll? %>
+                <li>
+                  <%= link_to audit_events_path, class: nav_active?(:audit_events) ? active_cls : inactive_cls do %>
+                    <%= nav_icon :shield_check %>
+                    <span>Audit Log</span>
+                  <% end %>
+                </li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  </nav>
+
+  <!-- Bottom: tenant info + user + logout -->
+  <div class="border-t border-white/10 px-3 py-3 space-y-2 text-xs flex-shrink-0">
+    <% if @tenant %>
+      <div class="px-2 <%= text_default %>">
+        <p>TPIN: <span class="text-white font-medium"><%= @tenant.tpin %></span></p>
+        <p>Schema: <span class="text-white font-medium"><%= Apartment::Tenant.current %></span></p>
+      </div>
+    <% end %>
+
+    <% if current_user %>
+      <div class="px-2 py-2 bg-white/5 rounded-lg">
+        <p class="text-white font-semibold truncate"><%= current_user.email_address %></p>
+        <p class="<%= text_default %> text-[10px] uppercase tracking-wide"><%= current_user.role.humanize %></p>
+      </div>
+      <%= button_to logout_path, method: :delete,
+            class: "w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium cursor-pointer" do %>
+        <%= nav_icon :logout, classes: "h-4 w-4" %>
+        <span>Logout</span>
+      <% end %>
+    <% elsif current_employee %>
+      <div class="px-2 py-2 bg-white/5 rounded-lg">
+        <p class="text-white font-semibold truncate"><%= current_employee.full_name %></p>
+        <p class="<%= text_default %> text-[10px] uppercase tracking-wide">Employee</p>
+      </div>
+      <%= button_to my_logout_path, method: :delete,
+            class: "w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium cursor-pointer" do %>
+        <%= nav_icon :logout, classes: "h-4 w-4" %>
+        <span>Logout</span>
+      <% end %>
+    <% end %>
+  </div>
+</aside>

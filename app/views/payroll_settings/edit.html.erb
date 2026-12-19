@@ -32,6 +32,32 @@
 
       <hr>
 
+      <h2 class="font-bold text-gray-800 text-xs uppercase tracking-wide pt-2">Time & Attendance & Cooling</h2>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <%= f.label :standard_working_hours_per_day, "Standard hours / day", class: "block font-medium text-gray-700" %>
+          <%= f.number_field :standard_working_hours_per_day, step: "0.25", class: "mt-1 w-full rounded border border-gray-300 px-2 py-1.5" %>
+        </div>
+        <div>
+          <%= f.label :working_days_per_month, "Working days / month", class: "block font-medium text-gray-700" %>
+          <%= f.number_field :working_days_per_month, class: "mt-1 w-full rounded border border-gray-300 px-2 py-1.5" %>
+        </div>
+        <div>
+          <%= f.label :overtime_multiplier, "Overtime multiplier (1.5 = 1.5×)", class: "block font-medium text-gray-700" %>
+          <%= f.number_field :overtime_multiplier, step: "0.1", class: "mt-1 w-full rounded border border-gray-300 px-2 py-1.5" %>
+        </div>
+        <div>
+          <%= f.label :bank_change_cooling_days, "Bank change cooling (days)", class: "block font-medium text-gray-700" %>
+          <%= f.number_field :bank_change_cooling_days, class: "mt-1 w-full rounded border border-gray-300 px-2 py-1.5" %>
+        </div>
+        <div class="flex items-center col-span-2">
+          <%= f.check_box :auto_attendance_overtime, class: "rounded border-gray-300" %>
+          <%= f.label :auto_attendance_overtime, "Auto-apply attendance overtime when running payroll", class: "ml-2 text-gray-700" %>
+        </div>
+      </div>
+
+      <hr>
+
       <h2 class="font-bold text-gray-800 text-xs uppercase tracking-wide pt-2">GL Account Mapping (Sage 300 Journal)</h2>
       <div class="grid grid-cols-2 gap-3 text-xs">
         <% @gl_keys.each do |k| %>

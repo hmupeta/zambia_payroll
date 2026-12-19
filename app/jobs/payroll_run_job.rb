@@ -14,6 +14,9 @@ class PayrollRunJob < ApplicationJob
 
       run.update!(status: 'processing')
 
+      # Attendance-based overtime overrides (employees with attendance hours this period)
+      overtime_overrides = Attendance::ApplyOvertimeToRun.call(payroll_run: run, tenant: tenant)
+
       failed_employees = []
       as_of = period_end_date(run)
 
@@ -21,7 +24,13 @@ class PayrollRunJob < ApplicationJob
         next if run.payslips.exists?(employee_id: employee.id)
 
         begin
-          result = Payroll::CalculateStatutoryDeductions.call(employee, as_of: as_of)
+          overtime_override = overtime_overrides[employee.id]
+
+          result = Payroll::CalculateStatutoryDeductions.call(
+            employee,
+            as_of: as_of,
+            overtime_override: overtime_override
+          )
           Payslip.from_result!(payroll_run: run, employee: employee, result: result)
         rescue StandardError => e
           failed_employees << employee.id

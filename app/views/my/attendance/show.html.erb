@@ -1,0 +1,78 @@
+<div class="max-w-4xl mx-auto py-8 px-4">
+  <div class="mb-4">
+    <%= link_to "← Dashboard", my_root_path, class: "text-sm text-emerald-700 hover:underline font-medium" %>
+  </div>
+
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">My Attendance</h1>
+      <p class="text-sm text-gray-500">
+        Standard day: <strong><%= @settings.standard_working_hours_per_day %> hours</strong> ·
+        Overtime at <strong><%= @settings.overtime_multiplier %>×</strong>
+      </p>
+    </div>
+  </div>
+
+  <!-- Clock in/out action card -->
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200 mb-6">
+    <% if @open_entry %>
+      <div class="flex justify-between items-center">
+        <div>
+          <p class="text-sm text-gray-500">Clocked in at</p>
+          <p class="text-2xl font-black text-gray-900"><%= @open_entry.clock_in_at.strftime('%H:%M') %></p>
+          <p class="text-xs text-gray-500 mt-1"><%= @open_entry.work_date.strftime('%A, %d %b %Y') %></p>
+        </div>
+        <%= button_to "Clock Out", clock_out_my_attendance_path, method: :post,
+              data: { turbo_confirm: "Clock out now?" },
+              class: "bg-rose-600 text-white px-6 py-3 rounded-lg shadow font-medium hover:bg-rose-700 cursor-pointer" %>
+      </div>
+    <% else %>
+      <div class="flex justify-between items-center">
+        <div>
+          <p class="text-sm text-gray-500">Not currently clocked in</p>
+          <p class="text-xs text-gray-500 mt-1">Today: <%= Date.current.strftime('%A, %d %b %Y') %></p>
+        </div>
+        <%= button_to "Clock In", clock_in_my_attendance_path, method: :post,
+              class: "bg-emerald-600 text-white px-6 py-3 rounded-lg shadow font-medium hover:bg-emerald-700 cursor-pointer" %>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- Recent entries -->
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">In</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Out</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Hours</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Overtime</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @entries.each do |e| %>
+          <tr>
+            <td class="px-4 py-3 font-medium text-gray-900"><%= e.work_date.strftime('%a %d %b') %></td>
+            <td class="px-4 py-3 text-gray-600"><%= e.clock_in_at.strftime('%H:%M') %></td>
+            <td class="px-4 py-3 text-gray-600"><%= e.clock_out_at&.strftime('%H:%M') || "—" %></td>
+            <td class="px-4 py-3 text-right text-gray-700"><%= e.hours_worked %></td>
+            <td class="px-4 py-3 text-right <%= e.overtime_hours.to_d > 0 ? 'text-amber-700 font-semibold' : 'text-gray-400' %>">
+              <%= e.overtime_hours %>
+            </td>
+            <td class="px-4 py-3">
+              <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded
+                <%= e.status == 'complete' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800' %>">
+                <%= e.status.humanize %>
+              </span>
+            </td>
+          </tr>
+        <% end %>
+        <% if @entries.empty? %>
+          <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No attendance entries yet. Click Clock In to start.</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

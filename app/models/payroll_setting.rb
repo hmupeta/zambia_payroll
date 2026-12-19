@@ -21,6 +21,10 @@ class PayrollSetting < ApplicationRecord
   validates :default_cutoff_day, numericality: { only_integer: true, in: 1..28 }
   validates :default_payment_day, numericality: { only_integer: true, in: 1..28 }
   validates :currency, presence: true
+  validates :standard_working_hours_per_day, numericality: { greater_than: 0 }
+  validates :working_days_per_month, numericality: { only_integer: true, greater_than: 0 }
+  validates :overtime_multiplier, numericality: { greater_than_or_equal_to: 1 }
+  validates :bank_change_cooling_days, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
 
   def self.current
     first || create!(
