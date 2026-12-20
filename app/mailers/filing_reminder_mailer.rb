@@ -5,7 +5,7 @@ class FilingReminderMailer < ApplicationMailer
     @user = user
     @tenant = tenant
     @filings = filings
-    @portal_url = "http://#{tenant.subdomain}.lvh.me:3000/statutory_filings"
+    @portal_url = TenantUrl.for(tenant, "/statutory_filings")
 
     mail(
       to: user.email_address,

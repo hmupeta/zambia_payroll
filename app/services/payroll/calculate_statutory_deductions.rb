@@ -1,4 +1,3 @@
-# app/services/payroll/calculate_statutory_deductions.rb
 module Payroll
   class MissingParameter < StandardError; end
 
@@ -30,9 +29,18 @@ module Payroll
     end
 
     def call
-      overtime_used = @overtime_override.nil? ? @employee.overtime.to_d : @overtime_override.to_d
-      gross = money(compute_gross(overtime_used))
       basic = money(@employee.basic_salary)
+      original_gross = money(@employee.gross_pay)
+      original_overtime = @employee.respond_to?(:overtime) ? @employee.overtime.to_d : BigDecimal("0")
+
+      if @overtime_override.nil?
+        overtime_used = original_overtime
+        gross = original_gross
+      else
+        overtime_used = @overtime_override.to_d
+        # Replace the employee's manual overtime with the attendance-derived amount.
+        gross = original_gross - original_overtime + overtime_used
+      end
 
       napsa_rate          = param("napsa_employee_rate")
       napsa_employer_rate = param("napsa_employer_rate")
@@ -41,26 +49,23 @@ module Payroll
       nhima_employer_rate = param("nhima_employer_rate")
       sdl_rate            = param("sdl_rate")
 
-      napsa_base = napsa_insurable_earnings(gross)
+      napsa_base = if @overtime_override.nil? && @employee.respond_to?(:napsa_insurable_earnings)
+                     money(@employee.napsa_insurable_earnings)
+                   else
+                     gross
+                   end
 
-      # NAPSA is capped at the statutory ceiling. Employee and employer
-      # shares are calculated on the same capped base.
       capped_napsa_base = [napsa_base, napsa_ceiling].min
       napsa_employee = round(capped_napsa_base * napsa_rate)
       napsa_employer = round(capped_napsa_base * napsa_employer_rate)
 
-      # Compliance-critical order: NAPSA reduces chargeable income.
-      # NHIMA does NOT reduce chargeable income.
       chargeable_income = gross - napsa_employee
 
       paye, paye_lines = calculate_paye(chargeable_income)
 
-      # NHIMA is 1% of BASIC salary, not gross.
       nhima_employee = round(basic * nhima_rate)
       nhima_employer = round(basic * nhima_employer_rate)
-
-      # SDL is an employer cost, 0.5% of gross.
-      sdl_employer = round(gross * sdl_rate)
+      sdl_employer   = round(gross * sdl_rate)
 
       net_pay = gross - napsa_employee - paye - nhima_employee
 
@@ -78,6 +83,7 @@ module Payroll
         sdl_employer: sdl_employer,
         net_pay: net_pay,
         trace: build_trace(
+          overtime_used: overtime_used,
           gross_pay: gross,
           basic_salary: basic,
           napsa_base: napsa_base,
@@ -95,12 +101,6 @@ module Payroll
       )
     end
 
-
-    def compute_gross(overtime_amount)
-      @employee.basic_salary.to_d + @employee.housing_allowance.to_d + @employee.transport_allowance.to_d +
-        @employee.other_allowances.to_d + overtime_amount + @employee.bonus.to_d
-    end
-
     private
 
     def param(code)
@@ -108,14 +108,6 @@ module Payroll
       raise MissingParameter, "Missing statutory parameter '#{code}' effective #{@as_of}" if parameter.nil?
 
       parameter.value.to_d
-    end
-
-    def napsa_insurable_earnings(gross)
-      if @employee.respond_to?(:napsa_insurable_earnings)
-        money(@employee.napsa_insurable_earnings)
-      else
-        gross
-      end
     end
 
     def calculate_paye(chargeable_income)
@@ -151,7 +143,6 @@ module Payroll
         }
       end
 
-      # Disability tax credit remains K600/month for 2026.
       credit = disabled? ? BigDecimal("600") : BigDecimal("0")
       total_tax = [total_tax - credit, BigDecimal("0")].max
 
@@ -166,6 +157,7 @@ module Payroll
       {
         as_of: @as_of,
         deduction_order: "napsa_before_paye; nhima_after_paye",
+        overtime_used: values[:overtime_used],
         gross_pay: values[:gross_pay],
         basic_salary: values[:basic_salary],
         napsa_insurable_earnings: values[:napsa_base],

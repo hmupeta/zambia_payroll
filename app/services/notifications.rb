@@ -29,7 +29,7 @@ module Notifications
   # --- helpers ---
 
   def self.tenant_url(tenant, path = "")
-    "http://#{tenant.subdomain}.lvh.me:3000#{path}"
+    TenantUrl.for(tenant, path)
   end
 
   def self.dispatch_payslip_ready(payslip)

@@ -21,7 +21,7 @@ class TenantsController < ApplicationController
         PayrollSetting.current
       end
 
-      redirect_to "http://#{@tenant.subdomain}.lvh.me:3000/login",
+      redirect_to TenantUrl.for(@tenant, "/login"),
                   allow_other_host: true,
                   notice: "Company workspace provisioned. Sign in as #{params[:admin_email]}."
     else

@@ -17,7 +17,7 @@
       </nav>
       <div class="flex items-center gap-3 text-sm">
         <% if @tenants.any? %>
-          <a href="http://<%= @tenants.first.subdomain %>.lvh.me:3000/login" class="text-slate-600 hover:text-indigo-600 font-medium">Sign In</a>
+          <a href="<%= TenantUrl.for(@tenants.first, "/login") %>" class="text-slate-600 hover:text-indigo-600 font-medium">Sign In</a>
         <% end %>
         <%= link_to "Onboard Company →", new_tenant_path, class: "bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-2 rounded-lg shadow-sm transition" %>
       </div>
@@ -40,7 +40,7 @@
         <div class="mt-8 flex flex-wrap gap-4">
           <%= link_to "Start Company Onboarding", new_tenant_path, class: "bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl shadow-md transition" %>
           <% if @tenants.any? %>
-            <a href="http://<%= @tenants.first.subdomain %>.lvh.me:3000/login" class="border border-slate-300 hover:border-slate-400 bg-white px-6 py-3 rounded-xl text-sm font-semibold text-slate-700 shadow-sm transition">
+            <a href="<%= TenantUrl.for(@tenants.first, "/login") %>" class="border border-slate-300 hover:border-slate-400 bg-white px-6 py-3 rounded-xl text-sm font-semibold text-slate-700 shadow-sm transition">
               Sign in to existing workspace
             </a>
           <% end %>
@@ -235,7 +235,7 @@
             <% @tenants.each do |t| %>
               <li class="flex justify-between items-center border-b border-white/10 pb-2">
                 <span><%= t.name %> <span class="text-xs text-indigo-200">(<%= t.subdomain %>)</span></span>
-                <a href="http://<%= t.subdomain %>.lvh.me:3000/login" class="text-white hover:underline font-medium">Sign in →</a>
+                <a href="<%= TenantUrl.for(t, "/login") %>" class="text-white hover:underline font-medium">Sign in →</a>
               </li>
             <% end %>
           </ul>

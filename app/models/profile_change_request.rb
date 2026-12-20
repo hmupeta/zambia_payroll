@@ -10,6 +10,15 @@ class ProfileChangeRequest < ApplicationRecord
 
   scope :pending, -> { where(status: "pending") }
 
+  # --- Cooling-period helpers ---
+  def pending_application?
+    status == "approved" && applied_at.nil?
+  end
+
+  def apply_now?
+    effective_at.nil? || effective_at <= Time.current
+  end
+
   def summary
     case request_type
     when "dependant_create"
@@ -40,16 +49,14 @@ class ProfileChangeRequest < ApplicationRecord
         { label: "Bank Branch",    current: emp.bank_branch,         requested: payload["bank_branch"] },
         { label: "Account Number", current: emp.bank_account_number, requested: payload["bank_account_number"] }
       ]
-
     when "contact_update"
       [
-        { label: "Next of Kin Name",   current: emp.next_of_kin_name,         requested: payload["next_of_kin_name"] },
-        { label: "Relationship",       current: emp.next_of_kin_relationship, requested: payload["next_of_kin_relationship"] },
-        { label: "Emergency Phone",    current: emp.next_of_kin_phone,        requested: payload["next_of_kin_phone"] },
-        { label: "Residential Address", current: emp.residential_address,     requested: payload["residential_address"] },
-        { label: "Postal Address",     current: emp.postal_address,           requested: payload["postal_address"] }
+        { label: "Next of Kin Name",    current: emp.next_of_kin_name,         requested: payload["next_of_kin_name"] },
+        { label: "Relationship",        current: emp.next_of_kin_relationship, requested: payload["next_of_kin_relationship"] },
+        { label: "Emergency Phone",     current: emp.next_of_kin_phone,        requested: payload["next_of_kin_phone"] },
+        { label: "Residential Address", current: emp.residential_address,      requested: payload["residential_address"] },
+        { label: "Postal Address",      current: emp.postal_address,           requested: payload["postal_address"] }
       ]
-
     when "dependant_create"
       [
         { label: "Full Name",         current: "—", requested: payload["full_name"] },
@@ -60,28 +67,25 @@ class ProfileChangeRequest < ApplicationRecord
         { label: "Phone",             current: "—", requested: payload["phone"] },
         { label: "NHIMA Beneficiary", current: "—", requested: bool_label(payload["nhima_beneficiary"]) }
       ]
-
     when "dependant_update"
       dep = emp.dependants.find_by(id: target_id)
       [
-        { label: "Full Name",         current: dep&.full_name,             requested: payload["full_name"] },
-        { label: "Relationship",      current: dep&.relationship,          requested: payload["relationship"] },
-        { label: "Date of Birth",     current: dep&.date_of_birth&.to_s,   requested: payload["date_of_birth"] },
-        { label: "Gender",            current: dep&.gender,                requested: payload["gender"] },
-        { label: "NRC / Birth Cert",  current: dep&.nrc_or_id,             requested: payload["nrc_or_id"] },
-        { label: "Phone",             current: dep&.phone,                 requested: payload["phone"] },
+        { label: "Full Name",         current: dep&.full_name,           requested: payload["full_name"] },
+        { label: "Relationship",      current: dep&.relationship,        requested: payload["relationship"] },
+        { label: "Date of Birth",     current: dep&.date_of_birth&.to_s, requested: payload["date_of_birth"] },
+        { label: "Gender",            current: dep&.gender,              requested: payload["gender"] },
+        { label: "NRC / Birth Cert",  current: dep&.nrc_or_id,           requested: payload["nrc_or_id"] },
+        { label: "Phone",             current: dep&.phone,               requested: payload["phone"] },
         { label: "NHIMA Beneficiary", current: dep ? bool_label(dep.nhima_beneficiary) : "—", requested: bool_label(payload["nhima_beneficiary"]) }
       ]
-
     when "dependant_destroy"
       dep = emp.dependants.find_by(id: target_id)
       [
         { label: "Full Name",         current: dep&.full_name || "Dependant ##{target_id}", requested: "REMOVE" },
-        { label: "Relationship",      current: dep&.relationship,          requested: "—" },
-        { label: "Date of Birth",     current: dep&.date_of_birth&.to_s,   requested: "—" },
+        { label: "Relationship",      current: dep&.relationship,        requested: "—" },
+        { label: "Date of Birth",     current: dep&.date_of_birth&.to_s, requested: "—" },
         { label: "NHIMA Beneficiary", current: dep ? bool_label(dep.nhima_beneficiary) : "—", requested: "—" }
       ]
-
     else
       []
     end

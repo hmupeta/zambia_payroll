@@ -7,11 +7,17 @@ class Tenant < ApplicationRecord
   STATUSES = %w[pending provisioning active failed suspended].freeze
 
   validates :name, presence: true
-  validates :subdomain, format: { with: /\A[a-z][a-z0-9_-]*\z/, message: "must start with a lowercase letter and contain only lowercase letters, digits, underscores, and hyphens" }
+  validates :subdomain, presence: true, uniqueness: true
+  validates :subdomain, format: {
+    with: /\A[a-z][a-z0-9_]*\z/,
+    message: "must start with a lowercase letter and contain only lowercase letters, digits, and underscores"
+  }
   validates :status, inclusion: { in: STATUSES }
   validates :wcfcb_rate, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 0.1 }, allow_nil: true
 
   after_create_commit :provision_tenant_schema
+
+  scope :active, -> { where(status: "active") }
 
   private
 

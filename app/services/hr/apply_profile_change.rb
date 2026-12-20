@@ -10,6 +10,12 @@ module Hr
     end
 
     def call
+      # Defer bank changes until their cooling period has elapsed.
+      if @req.request_type == "bank_update" && !@req.apply_now?
+        Rails.logger.info("[ApplyProfileChange] request #{@req.id} deferred until #{@req.effective_at}")
+        return :deferred
+      end
+
       ActiveRecord::Base.transaction do
         case @req.request_type
         when "dependant_create"
@@ -26,6 +32,8 @@ module Hr
           raise "Unknown request type #{@req.request_type}"
         end
       end
+
+      @req.update_columns(applied_at: Time.current) if @req.persisted?
       true
     end
 

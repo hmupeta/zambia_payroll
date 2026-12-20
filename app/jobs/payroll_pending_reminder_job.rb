@@ -17,7 +17,7 @@ class PayrollPendingReminderJob < ApplicationJob
             title: "Payroll approvals pending",
             lines: ["The following payroll runs have been waiting more than 24 hours: #{list}."],
             link_text: "Open Payroll Runs",
-            link_url: "http://#{tenant.subdomain}.lvh.me:3000/payroll_runs"
+            link_url: TenantUrl.for(tenant, "/payroll_runs")
           ).deliver_now
         end
       end
