@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_192409) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_194308) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -572,6 +572,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_192409) do
     t.boolean "active", default: true, null: false
     t.string "reset_password_token"
     t.datetime "reset_password_sent_at"
+    t.string "totp_secret"
+    t.boolean "totp_enabled", default: false, null: false
+    t.jsonb "totp_backup_codes", default: [], null: false
+    t.integer "failed_login_attempts", default: 0, null: false
+    t.datetime "locked_until"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["tenant_id"], name: "index_users_on_tenant_id"

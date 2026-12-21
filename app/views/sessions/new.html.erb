@@ -28,6 +28,10 @@
         <%= f.password_field :password, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
       </div>
       <div>
+        <%= f.label :otp_code, "2FA Code (if enabled on your account)", class: "block font-medium text-gray-700" %>
+        <%= f.text_field :otp_code, placeholder: "6-digit code or recovery code", autocomplete: "one-time-code", maxlength: 12, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <div>
         <%= f.submit "Sign In", class: "w-full bg-indigo-600 text-white px-4 py-2 rounded shadow font-medium hover:bg-indigo-700 cursor-pointer" %>
       </div>
     <% end %>

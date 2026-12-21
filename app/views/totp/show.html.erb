@@ -1,0 +1,35 @@
+<div class="max-w-2xl mx-auto py-8 px-4">
+  <h1 class="text-2xl font-bold text-gray-800 mb-1">Two-Factor Authentication</h1>
+  <p class="text-sm text-gray-500 mb-6">Add a 6-digit authenticator code to sign-in.</p>
+
+  <% if flash[:recovery_codes].present? %>
+    <div class="bg-amber-50 border border-amber-300 rounded-lg p-5 mb-6">
+      <h2 class="font-bold text-amber-900 mb-2">Save Your Recovery Codes</h2>
+      <p class="text-xs text-amber-800 mb-3">Each code works once. They will not be shown again.</p>
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs font-mono">
+        <% flash[:recovery_codes].each do |c| %>
+          <span class="bg-white border border-amber-200 px-2 py-1 rounded text-center"><%= c %></span>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+    <% if @enabled %>
+      <div class="flex justify-between items-center">
+        <div>
+          <p class="font-bold text-green-700">✓ 2FA is enabled</p>
+          <p class="text-xs text-gray-500 mt-1"><%= current_user.totp_backup_codes.size %> recovery code(s) remaining.</p>
+        </div>
+        <%= button_to "Disable 2FA", disable_totp_path, method: :delete, data: { turbo_confirm: "Disable 2FA?" }, class: "bg-red-600 text-white px-4 py-2 rounded text-xs font-medium hover:bg-red-700 cursor-pointer" %>
+      </div>
+    <% else %>
+      <p class="text-sm text-gray-600 mb-4">2FA is not enabled on your account yet.</p>
+      <%= link_to "Enable 2FA", setup_totp_path, class: "bg-indigo-600 text-white px-5 py-2 rounded shadow text-sm font-medium hover:bg-indigo-700" %>
+    <% end %>
+  </div>
+
+  <div class="mt-6">
+    <%= link_to "← Back to Dashboard", dashboard_path, class: "text-sm text-indigo-600 hover:underline font-medium" %>
+  </div>
+</div>

@@ -1,5 +1,6 @@
 Rails.application.routes.draw do
-  get "up" => "rails/health#show", as: :rails_health_check
+  get "up"     => "rails/health#show", as: :rails_health_check
+  get "health" => "health#show",        as: :health_check
 
   root "landing#index"
   resources :tenants, only: [:new, :create]
@@ -7,6 +8,12 @@ Rails.application.routes.draw do
   get    "login",  to: "sessions#new",     as: :login
   post   "login",  to: "sessions#create"
   delete "logout", to: "sessions#destroy", as: :logout
+
+  get    "totp",         to: "totp#show",          as: :totp
+  get    "totp/setup",   to: "totp#setup",         as: :setup_totp
+  post   "totp/confirm", to: "totp#confirm_setup", as: :confirm_totp
+  delete "totp",         to: "totp#disable",       as: :disable_totp
+
 
   get   "password_reset/new",          to: "passwords#new",    as: :new_password_reset
   post  "password_reset",              to: "passwords#create", as: :password_resets

@@ -1,0 +1,32 @@
+<div class="max-w-xl mx-auto py-8 px-4">
+  <div class="mb-4">
+    <%= link_to "← Back", totp_path, class: "text-sm text-indigo-600 hover:underline font-medium" %>
+  </div>
+  <h1 class="text-2xl font-bold text-gray-800 mb-6">Enable 2FA</h1>
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200 text-sm">
+    <ol class="list-decimal ml-5 space-y-3 mb-6">
+      <li>Install <strong>Google Authenticator</strong> or any TOTP app on your phone.</li>
+      <li>Scan the QR code below.</li>
+      <li>Enter the 6-digit code to confirm.</li>
+    </ol>
+
+    <div class="flex justify-center mb-4">
+      <div class="bg-white p-2 border border-gray-300 rounded"><%= raw @qr_svg %></div>
+    </div>
+
+    <p class="text-xs text-gray-500 text-center mb-1">Or enter this secret manually:</p>
+    <p class="text-center font-mono text-xs bg-gray-100 p-2 rounded mb-6 break-all"><%= @secret_b32 %></p>
+
+    <% if alert %>
+      <div class="bg-red-100 border border-red-400 text-red-800 px-3 py-2 rounded text-xs mb-4"><%= alert %></div>
+    <% end %>
+
+    <%= form_with(url: confirm_totp_path, method: :post, local: true, class: "space-y-4") do |f| %>
+      <div>
+        <%= f.label :otp_code, "6-digit code", class: "block font-medium text-gray-700 text-sm" %>
+        <%= f.text_field :otp_code, required: true, autofocus: true, maxlength: 6, pattern: "[0-9]{6}", class: "mt-1 w-full rounded border border-gray-300 px-3 py-2 text-center text-2xl font-mono tracking-widest" %>
+      </div>
+      <%= f.submit "Confirm and Enable 2FA", class: "w-full bg-indigo-600 text-white px-5 py-2 rounded shadow font-medium hover:bg-indigo-700 cursor-pointer" %>
+    <% end %>
+  </div>
+</div>

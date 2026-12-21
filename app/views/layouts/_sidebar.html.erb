@@ -253,6 +253,12 @@
                     <span>Audit Log</span>
                   <% end %>
                 </li>
+                <li>
+                  <%= link_to totp_path, class: nav_active?(:totp) ? active_cls : inactive_cls do %>
+                    <%= nav_icon :shield_check %>
+                    <span>Security (2FA)</span>
+                  <% end %>
+                </li>
               <% end %>
             </ul>
           </div>

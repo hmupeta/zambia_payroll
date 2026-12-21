@@ -82,3 +82,7 @@ end
 
 gem "net-sftp", "~> 4.2"
 gem "matrix"
+
+gem "rack-attack", "~> 6.8"
+gem "rotp", "~> 6.4"
+gem "rqrcode", "~> 3.2"

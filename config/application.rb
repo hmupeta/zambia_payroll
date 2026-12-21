@@ -6,10 +6,30 @@ require "rails/all"
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
+# ✅ FIX: Require the custom SecurityHeaders middleware before using it.
+# (Adjust the path if your file is located elsewhere, e.g., "app/middleware/security_headers")
+# At the very top of config/application.rb, BEFORE the module definition:
+require_relative "../lib/security_headers"
+
 module ZambiaPayroll
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
+
+    # ✅ Now Rails knows what SecurityHeaders is
+    #config.middleware.use SecurityHeaders
+    #config.middleware.use SecureHeaders::Middleware 
+
+    # --- Phase 4 Security Hardening ---
+    config.session_store :cookie_store, key: "_zambia_payroll_session",
+                         secure: Rails.env.production?,
+                         httponly: true,
+                         same_site: :lax,
+                         expire_after: 12.hours
+
+    if Rails.env.production?
+      config.force_ssl = true
+    end
 
     # Required by ros-apartment v4 for correct tenant context propagation
     # across threads and background jobs (e.g., PayrollRunJob).
