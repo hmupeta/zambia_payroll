@@ -132,7 +132,37 @@
         </div>
       </div>
 
-      <div class="pt-4">
+      <hr>
+
+      <h2 class="font-bold text-gray-800 text-xs uppercase tracking-wide pt-2">Clock-In Geo-Fence</h2>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block font-medium text-gray-700">Work-site Latitude</label>
+          <input type="text" name="tenant[work_lat]" value="<%= @tenant.work_lat %>" placeholder="-15.4067" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700">Work-site Longitude</label>
+          <input type="text" name="tenant[work_lng]" value="<%= @tenant.work_lng %>" placeholder="28.2871" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700">Radius (meters)</label>
+          <input type="number" name="tenant[work_radius_m]" value="<%= @tenant.work_radius_m %>" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+        <div class="flex items-center mt-5">
+          <input type="checkbox" name="tenant[enforce_geofence]" value="1" <%= "checked" if @tenant.enforce_geofence? %> class="rounded border-gray-300">
+          <label class="ml-2 text-gray-700">Enforce Geo-Fence on Clock-In</label>
+        </div>
+      </div>
+
+      <hr>
+
+      <h2 class="font-bold text-gray-800 text-xs uppercase tracking-wide pt-2">Public Holidays in Leave</h2>
+      <div class="flex items-center gap-2 text-xs">
+        <%= f.check_box :skip_public_holidays_for_leave, class: "rounded border-gray-300" %>
+        <%= f.label :skip_public_holidays_for_leave, "Exclude public holidays when calculating leave days", class: "text-gray-700" %>
+      </div>
+
+            <div class="pt-4">
         <%= f.submit "Save Settings", class: "bg-indigo-600 text-white px-5 py-2 rounded shadow font-medium hover:bg-indigo-700 cursor-pointer" %>
         <%= link_to "Cancel", payroll_settings_path, class: "ml-4 text-gray-600 hover:underline" %>
       </div>

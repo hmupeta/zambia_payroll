@@ -220,7 +220,49 @@
     </div>
   </div>
 
-  <!-- Row 5: Recent Profile Change Requests -->
+  <!-- Recent Attendance -->
+  <div class="bg-white p-6 rounded-lg shadow border border-gray-200 text-sm mb-6">
+    <div class="flex justify-between items-center border-b pb-2 mb-3">
+      <h2 class="font-bold text-gray-800 text-xs uppercase tracking-wide">Recent Attendance (last 10 days)</h2>
+      <%= link_to "Open Attendance Report →", attendance_reports_path, class: "text-xs text-indigo-600 hover:underline font-medium" %>
+    </div>
+
+    <% if @recent_attendance.present? %>
+      <table class="w-full text-xs">
+        <thead class="text-gray-500 border-b">
+          <tr>
+            <th class="text-left py-1.5">Date</th>
+            <th class="text-left py-1.5">In</th>
+            <th class="text-left py-1.5">Out</th>
+            <th class="text-right py-1.5">Hours</th>
+            <th class="text-right py-1.5">Overtime</th>
+            <th class="text-left py-1.5">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% @recent_attendance.each do |e| %>
+            <tr>
+              <td class="py-1.5 font-medium text-gray-800"><%= e.work_date.strftime('%a %d %b') %></td>
+              <td class="py-1.5 text-gray-600"><%= e.clock_in_at.strftime('%H:%M') %></td>
+              <td class="py-1.5 text-gray-600"><%= e.clock_out_at&.strftime('%H:%M') || "—" %></td>
+              <td class="py-1.5 text-right text-gray-700"><%= e.hours_worked %></td>
+              <td class="py-1.5 text-right <%= e.overtime_hours.to_d > 0 ? 'text-amber-700 font-semibold' : 'text-gray-400' %>"><%= e.overtime_hours %></td>
+              <td class="py-1.5">
+                <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded
+                  <%= e.status == 'complete' ? 'bg-green-100 text-green-800' : e.status == 'missing_out' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800' %>">
+                  <%= e.status.humanize %>
+                </span>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <p class="text-xs text-gray-500">No attendance entries in the last 10 days.</p>
+    <% end %>
+  </div>
+
+    <!-- Row 5: Recent Profile Change Requests -->
   <div class="bg-white p-6 rounded-lg shadow border border-gray-200 text-sm">
     <div class="flex justify-between items-center border-b pb-2 mb-3">
       <h2 class="font-bold text-gray-800 text-xs uppercase tracking-wide">9. Profile Change Requests (Employee Self-Service)</h2>

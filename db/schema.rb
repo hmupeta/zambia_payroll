@@ -10,9 +10,22 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_000123) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_053824) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "api_tokens", force: :cascade do |t|
+    t.bigint "employee_id", null: false
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.datetime "last_used_at"
+    t.datetime "expires_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["employee_id"], name: "index_api_tokens_on_employee_id"
+    t.index ["token_digest"], name: "index_api_tokens_on_token_digest", unique: true
+  end
 
   create_table "attendance_entries", force: :cascade do |t|
     t.bigint "employee_id", null: false
@@ -251,6 +264,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000123) do
     t.decimal "overtime_multiplier", precision: 5, scale: 2, default: "1.5", null: false
     t.boolean "auto_attendance_overtime", default: true, null: false
     t.integer "bank_change_cooling_days", default: 7, null: false
+    t.boolean "skip_public_holidays_for_leave", default: true, null: false
   end
 
   create_table "payslips", force: :cascade do |t|
@@ -295,6 +309,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000123) do
     t.datetime "applied_at"
     t.index ["employee_id", "status"], name: "index_profile_change_requests_on_employee_id_and_status"
     t.index ["employee_id"], name: "index_profile_change_requests_on_employee_id"
+  end
+
+  create_table "public_holidays", force: :cascade do |t|
+    t.string "country_code", default: "ZM", null: false
+    t.date "holiday_date", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["country_code", "holiday_date"], name: "idx_holidays_country_date", unique: true
   end
 
   create_table "statutory_filings", force: :cascade do |t|
@@ -351,6 +374,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000123) do
     t.string "sftp_password"
     t.string "sftp_remote_path"
     t.boolean "sftp_enabled", default: false, null: false
+    t.decimal "work_lat", precision: 10, scale: 6
+    t.decimal "work_lng", precision: 10, scale: 6
+    t.integer "work_radius_m", default: 200
+    t.boolean "enforce_geofence", default: false, null: false
     t.index ["subdomain"], name: "index_tenants_on_subdomain", unique: true
     t.index ["tpin"], name: "index_tenants_on_tpin"
   end
@@ -384,6 +411,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000123) do
     t.index ["reference"], name: "index_webhook_events_on_reference"
   end
 
+  add_foreign_key "api_tokens", "employees"
   add_foreign_key "attendance_entries", "employees"
   add_foreign_key "dependants", "employees"
   add_foreign_key "disbursement_batches", "payroll_runs"

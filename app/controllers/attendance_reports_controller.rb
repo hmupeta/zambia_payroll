@@ -1,3 +1,5 @@
+require "csv"
+
 class AttendanceReportsController < ApplicationController
   before_action :require_tenant_login!
   before_action :authorize_hr!
@@ -19,6 +21,39 @@ class AttendanceReportsController < ApplicationController
         missing_out: list.count { |e| e.status == "missing_out" }
       }
     end
+  end
+
+  def export
+    year  = (params[:year].presence  || Date.current.year).to_i
+    month = (params[:month].presence || Date.current.month).to_i
+
+    period_range = Date.new(year, month, 1)..Date.new(year, month, -1)
+    entries = AttendanceEntry.where(work_date: period_range).includes(:employee).order(:work_date)
+
+    csv_data = CSV.generate(headers: true) do |csv|
+      csv << [
+        "work_date", "employee_name", "employee_nrc",
+        "clock_in_at", "clock_out_at",
+        "hours_worked", "overtime_hours", "status", "note"
+      ]
+      entries.each do |e|
+        csv << [
+          e.work_date.to_s,
+          e.employee.full_name,
+          e.employee.nrc,
+          e.clock_in_at&.iso8601,
+          e.clock_out_at&.iso8601,
+          e.hours_worked.to_s,
+          e.overtime_hours.to_s,
+          e.status,
+          e.note.to_s
+        ]
+      end
+    end
+
+    send_data csv_data,
+              filename: "attendance_#{year}_#{month.to_s.rjust(2, '0')}_#{@tenant.subdomain}.csv",
+              type: "text/csv"
   end
 
   private

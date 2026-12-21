@@ -117,6 +117,20 @@ Rails.application.routes.draw do
   end
 
   namespace :my do
+    namespace :api do
+      post   "login",   to: "sessions#create"
+      delete "logout",  to: "sessions#destroy"
+      resources :payslips,        only: [:index, :show]
+      resources :leave_requests,  only: [:index, :create]
+      resource  :profile,         only: [:show]
+      resources :attendance,      only: [:index] do
+        collection do
+          post :clock_in
+          post :clock_out
+        end
+      end
+    end
+
     get    "login",  to: "sessions#new",     as: :login
     post   "login",  to: "sessions#create"
     delete "logout", to: "sessions#destroy", as: :logout
@@ -164,5 +178,9 @@ Rails.application.routes.draw do
     resources :statutory_parameters, only: [:index, :new, :create]
     resources :paye_bands, only: [:index, :new, :create]
   end
-  resources :attendance_reports, only: [:index]
+  resources :attendance_reports, only: [:index] do
+    collection do
+      get :export
+    end
+  end
 end

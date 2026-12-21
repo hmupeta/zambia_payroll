@@ -13,7 +13,7 @@ module My
     end
 
     def clock_in
-      result = Attendance::ClockIn.call(employee: current_employee, lat: params[:lat], lng: params[:lng])
+      result = Attendance::ClockIn.call(employee: current_employee, lat: params[:lat], lng: params[:lng], tenant: @tenant)
       if result.success
         redirect_to my_attendance_path, notice: "Clocked in at #{result.entry.clock_in_at.strftime('%H:%M')}."
       else

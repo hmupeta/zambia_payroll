@@ -36,7 +36,21 @@ class LeaveRequest < ApplicationRecord
       self.days = 0
       return
     end
-    self.days = (start_date..end_date).count { |d| (1..5).include?(d.wday) }
+
+    # Weekdays only (Mon–Fri)
+    weekday_dates = (start_date..end_date).select { |d| (1..5).include?(d.wday) }
+
+    # Optionally exclude public holidays (Zambia, shared table)
+    begin
+      if PayrollSetting.current.skip_public_holidays_for_leave?
+        holidays = PublicHoliday.for_country("ZM").between(start_date, end_date).pluck(:holiday_date)
+        weekday_dates -= holidays
+      end
+    rescue ActiveRecord::StatementInvalid, NoMethodError
+      # If payroll_settings or public_holidays table not ready (rare edge case), fall back to weekday count.
+    end
+
+    self.days = weekday_dates.size
   end
 
   def end_after_start

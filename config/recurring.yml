@@ -17,6 +17,9 @@ development:
   profile_change_materializer:
     class: ProfileChangeRequestMaterializerJob
     schedule: "every day at 1am"
+  attendance_missing_clock_out:
+    class: AttendanceMissingClockOutJob
+    schedule: "every day at 11pm"
 
 test:
   <<: *default
@@ -35,3 +38,6 @@ production:
   profile_change_materializer:
     class: ProfileChangeRequestMaterializerJob
     schedule: "every day at 1am"
+  attendance_missing_clock_out:
+    class: AttendanceMissingClockOutJob
+    schedule: "every day at 11pm"
