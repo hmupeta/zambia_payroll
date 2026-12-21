@@ -196,6 +196,25 @@ Rails.application.routes.draw do
 
   resources :interviews, only: [:update]
 
+  resources :training_records, only: [:index, :new, :create, :edit, :update, :destroy]
+
+  resources :disciplinary_cases, only: [:index, :show, :new, :create, :edit, :update] do
+    member do
+      post :add_meeting
+      post :record_decision
+      post :close
+    end
+  end
+
+  resource :consolidated_report, only: [:show]
+
+  resources :onboarding_checklists, only: [:index, :show] do
+    member do
+      post :complete_task
+      post :reopen_task
+    end
+  end
+
   resources :attendance_reports, only: [:index] do
     collection do
       get :export

@@ -1,0 +1,58 @@
+<div class="max-w-6xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Group Consolidation</h1>
+      <p class="text-sm text-gray-500">Consolidated headcount + payroll across subsidiaries of <strong><%= @tenant.name %></strong>.</p>
+    </div>
+    <%= form_with(url: consolidated_report_path, method: :get, local: true, class: "flex items-end gap-2 text-xs") do |f| %>
+      <%= f.number_field :year, value: @year, class: "rounded border border-gray-300 px-2 py-1.5 w-20" %>
+      <%= f.submit "View", class: "bg-slate-800 text-white px-3 py-1.5 rounded text-xs font-medium cursor-pointer" %>
+    <% end %>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 text-sm">
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Total Headcount</p>
+      <p class="text-2xl font-black text-gray-900 mt-1"><%= @totals[:employee_count] %></p>
+    </div>
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Group Gross YTD</p>
+      <p class="text-xl font-black text-gray-900 mt-1">ZMW <%= number_to_currency(@totals[:gross_ytd], unit: "") %></p>
+    </div>
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Group Net YTD</p>
+      <p class="text-xl font-black text-emerald-700 mt-1">ZMW <%= number_to_currency(@totals[:net_ytd], unit: "") %></p>
+    </div>
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+      <p class="text-xs uppercase text-gray-500 font-semibold">Group PAYE YTD</p>
+      <p class="text-xl font-black text-amber-700 mt-1">ZMW <%= number_to_currency(@totals[:paye_ytd], unit: "") %></p>
+    </div>
+  </div>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Subsidiary</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Employees</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Runs (<%= @year %>)</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Gross YTD</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Net YTD</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">PAYE YTD</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @rows.each do |row| %>
+          <tr>
+            <td class="px-4 py-3 font-medium text-gray-900"><%= row[:tenant].name %></td>
+            <td class="px-4 py-3 text-right text-gray-700"><%= row[:employee_count] %></td>
+            <td class="px-4 py-3 text-right text-gray-700"><%= row[:payroll_runs] %></td>
+            <td class="px-4 py-3 text-right text-gray-700">ZMW <%= number_to_currency(row[:gross_ytd], unit: "") %></td>
+            <td class="px-4 py-3 text-right text-gray-700">ZMW <%= number_to_currency(row[:net_ytd], unit: "") %></td>
+            <td class="px-4 py-3 text-right text-gray-700">ZMW <%= number_to_currency(row[:paye_ytd], unit: "") %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

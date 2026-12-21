@@ -1,0 +1,49 @@
+<div class="max-w-6xl mx-auto py-8 px-4">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Disciplinary &amp; Grievance</h1>
+      <p class="text-sm text-gray-500">Open cases: <strong><%= @open_count %></strong></p>
+    </div>
+    <%= link_to "+ New Case", new_disciplinary_case_path, class: "bg-indigo-600 text-white px-4 py-2 rounded shadow text-sm font-medium hover:bg-indigo-700" %>
+  </div>
+
+  <div class="flex space-x-2 mb-4 text-xs">
+    <%= link_to "All", disciplinary_cases_path, class: "px-3 py-1.5 rounded border #{params[:case_type].blank? ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 border-gray-300'}" %>
+    <%= link_to "Disciplinary", disciplinary_cases_path(case_type: "disciplinary"), class: "px-3 py-1.5 rounded border #{params[:case_type] == 'disciplinary' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 border-gray-300'}" %>
+    <%= link_to "Grievance", disciplinary_cases_path(case_type: "grievance"), class: "px-3 py-1.5 rounded border #{params[:case_type] == 'grievance' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 border-gray-300'}" %>
+  </div>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Category</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Reported</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+          <th class="px-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @cases.each do |c| %>
+          <tr>
+            <td class="px-4 py-3 font-mono text-xs">#<%= c.id %></td>
+            <td class="px-4 py-3 font-medium text-gray-900"><%= c.employee.full_name %></td>
+            <td class="px-4 py-3 text-xs uppercase font-semibold <%= c.case_type == 'grievance' ? 'text-sky-700' : 'text-indigo-700' %>"><%= c.case_type %></td>
+            <td class="px-4 py-3 text-gray-600 text-xs"><%= c.category.humanize %></td>
+            <td class="px-4 py-3 text-gray-600 text-xs"><%= c.reported_at.strftime("%d %b %Y") %></td>
+            <td class="px-4 py-3">
+              <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded <%= c.status == 'closed' ? 'bg-gray-100 text-gray-600' : c.status == 'decided' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800' %>"><%= c.status.humanize %></span>
+            </td>
+            <td class="px-4 py-3 text-right"><%= link_to "Open →", disciplinary_case_path(c), class: "text-indigo-600 hover:underline text-xs font-medium" %></td>
+          </tr>
+        <% end %>
+        <% if @cases.empty? %>
+          <tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">No cases recorded yet.</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

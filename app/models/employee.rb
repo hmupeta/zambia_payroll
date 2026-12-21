@@ -11,6 +11,9 @@ class Employee < ApplicationRecord
   has_many :dependants, dependent: :destroy
   has_many :profile_change_requests, dependent: :destroy
   has_many :payslips
+  has_one :onboarding_checklist, dependent: :destroy
+  has_many :training_records, dependent: :destroy
+  has_many :disciplinary_cases, dependent: :destroy
   has_many :attendance_entries, dependent: :destroy
 
   validates :first_name, presence: true
@@ -31,6 +34,8 @@ class Employee < ApplicationRecord
   validate  :portal_requirements
 
   before_validation :normalize_portal_email
+
+  after_create :ensure_onboarding_checklist
 
   scope :active, -> { where(status: 'active') }
   scope :ready_for_payroll, -> {
@@ -84,6 +89,17 @@ class Employee < ApplicationRecord
   end
 
   private
+
+
+  def ensure_onboarding_checklist
+    OnboardingChecklist.find_or_create_by!(employee_id: id) do |c|
+      c.hire_date          = hire_date
+      c.probation_end_date = hire_date + 90.days
+      c.status             = "in_progress"
+    end
+  rescue StandardError => e
+    Rails.logger.warn("[Employee] onboarding checklist creation failed: #{e.class}: #{e.message}")
+  end
 
   def normalize_portal_email
     self.email_address = email_address.to_s.downcase.strip.presence

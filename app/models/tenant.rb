@@ -4,6 +4,10 @@ class Tenant < ApplicationRecord
 
   has_many :users, dependent: :destroy
 
+  # --- Multi-entity hierarchy ---
+  belongs_to :parent, class_name: "Tenant", optional: true, foreign_key: :parent_tenant_id
+  has_many :subsidiaries, class_name: "Tenant", foreign_key: :parent_tenant_id, dependent: :nullify
+
   STATUSES = %w[pending provisioning active failed suspended].freeze
 
   validates :name, presence: true
@@ -18,6 +22,20 @@ class Tenant < ApplicationRecord
   after_create_commit :provision_tenant_schema
 
   scope :active, -> { where(status: "active") }
+
+
+  def root_tenant
+    parent ? parent.root_tenant : self
+  end
+
+  def is_subsidiary?
+    parent_tenant_id.present?
+  end
+
+  def is_parent?
+    subsidiaries.exists?
+  end
+
 
   private
 

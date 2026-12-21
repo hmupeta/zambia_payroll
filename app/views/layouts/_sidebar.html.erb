@@ -149,6 +149,14 @@
                 <span>Reports</span>
               <% end %>
             </li>
+            <% if @tenant&.is_parent? %>
+              <li>
+                <%= link_to consolidated_report_path, class: nav_active?(:consolidated_reports) ? active_cls : inactive_cls do %>
+                  <%= nav_icon :chart_bar %>
+                  <span>Group Reports</span>
+                <% end %>
+              </li>
+            <% end %>
           </ul>
         </div>
 
@@ -203,6 +211,24 @@
               <%= link_to job_requisitions_path, class: nav_active?(:job_requisitions) ? active_cls : inactive_cls do %>
                 <%= nav_icon :users %>
                 <span>Recruitment</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to training_records_path, class: nav_active?(:training_records) ? active_cls : inactive_cls do %>
+                <%= nav_icon :briefcase %>
+                <span>Training</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to disciplinary_cases_path, class: nav_active?(:disciplinary_cases) ? active_cls : inactive_cls do %>
+                <%= nav_icon :shield_check %>
+                <span>Disciplinary</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to onboarding_checklists_path, class: nav_active?(:onboarding_checklists) ? active_cls : inactive_cls do %>
+                <%= nav_icon :user_circle %>
+                <span>Onboarding</span>
               <% end %>
             </li>
           </ul>

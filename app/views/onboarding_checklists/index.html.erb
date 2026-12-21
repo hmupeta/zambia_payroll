@@ -1,0 +1,36 @@
+<div class="max-w-6xl mx-auto py-8 px-4">
+  <h1 class="text-2xl font-bold text-gray-800 mb-1">Onboarding Checklists</h1>
+  <p class="text-sm text-gray-500 mb-6">Auto-created when an employee is onboarded. <%= @in_progress.size %> in progress.</p>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hire Date</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Probation End</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Progress</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+          <th class="px-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @checklists.each do |c| %>
+          <tr>
+            <td class="px-4 py-3 font-medium text-gray-900"><%= c.employee.full_name %></td>
+            <td class="px-4 py-3 text-gray-600"><%= c.hire_date %></td>
+            <td class="px-4 py-3 text-gray-600"><%= c.probation_end_date || "—" %></td>
+            <td class="px-4 py-3 text-right font-semibold"><%= c.progress_percent %>%</td>
+            <td class="px-4 py-3">
+              <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded <%= c.status == 'completed' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800' %>"><%= c.status.humanize %></span>
+            </td>
+            <td class="px-4 py-3 text-right"><%= link_to "Open →", onboarding_checklist_path(c), class: "text-indigo-600 hover:underline text-xs font-medium" %></td>
+          </tr>
+        <% end %>
+        <% if @checklists.empty? %>
+          <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No onboarding checklists yet. They appear automatically when you onboard an employee.</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,109 @@
+<div class="max-w-4xl mx-auto py-8 px-4">
+  <div class="mb-4">
+    <%= link_to "← Back to Cases", disciplinary_cases_path, class: "text-sm text-indigo-600 hover:underline font-medium" %>
+  </div>
+
+  <div class="flex justify-between items-start mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Case #<%= @case.id %> — <%= @case.employee.full_name %></h1>
+      <p class="text-sm text-gray-500"><%= @case.case_type.humanize %> · <%= @case.category.humanize %></p>
+      <% if @case.employment_code_section.present? %>
+        <p class="text-xs text-indigo-700 mt-1 font-medium"><%= @case.employment_code_section %></p>
+      <% end %>
+    </div>
+    <span class="text-xs font-semibold uppercase px-3 py-1 rounded-full <%= @case.status == 'closed' ? 'bg-gray-100 text-gray-600' : @case.status == 'decided' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800' %>"><%= @case.status.humanize %></span>
+  </div>
+
+  <div class="bg-white p-5 rounded-lg shadow border border-gray-200 mb-6 text-sm">
+    <p class="text-gray-700 whitespace-pre-line"><%= @case.description %></p>
+    <p class="text-xs text-gray-500 mt-3">
+      Reported <%= @case.reported_at.strftime("%d %b %Y %H:%M") %>
+      <% if @case.incident_date %> · Incident date <%= @case.incident_date %><% end %>
+    </p>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-6 mb-6 text-sm">
+    <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+      <h2 class="font-bold text-gray-800 text-xs uppercase mb-3">Record Decision</h2>
+      <%= form_with(url: record_decision_disciplinary_case_path(@case), method: :post, local: true, class: "space-y-2 text-xs") do |f| %>
+        <div>
+          <label class="block font-medium text-gray-700">Decision narrative</label>
+          <textarea name="decision" rows="2" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5"><%= @case.decision %></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-medium text-gray-700">Action type</label>
+            <select name="action_type" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+              <option value="">— none —</option>
+              <% DisciplinaryAction::ACTION_TYPES.each do |t| %><option value="<%= t %>"><%= t.humanize %></option><% end %>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-gray-700">Effective from</label>
+            <input type="date" name="effective_from" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+          </div>
+          <div>
+            <label class="block font-medium text-gray-700">Effective to</label>
+            <input type="date" name="effective_to" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+          </div>
+          <div>
+            <label class="block font-medium text-gray-700">Appeal deadline</label>
+            <input type="date" name="appeal_deadline" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+          </div>
+        </div>
+        <button type="submit" class="bg-indigo-600 text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-indigo-700">Record Decision</button>
+      <% end %>
+
+      <% unless @case.status == "closed" %>
+        <%= button_to "Close Case", close_disciplinary_case_path(@case), method: :post, data: { turbo_confirm: "Close case ##{@case.id}?" }, class: "mt-4 bg-gray-800 text-white px-3 py-1.5 rounded text-xs font-medium" %>
+      <% end %>
+    </div>
+
+    <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+      <h2 class="font-bold text-gray-800 text-xs uppercase mb-3">Record Meeting</h2>
+      <%= form_with(url: add_meeting_disciplinary_case_path(@case), method: :post, local: true, class: "space-y-2 text-xs") do |f| %>
+        <div>
+          <label class="block font-medium text-gray-700">Scheduled at</label>
+          <input type="datetime-local" name="grievance_meeting[scheduled_at]" required class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700">Attendees</label>
+          <input type="text" name="grievance_meeting[attendees]" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700">Outcome</label>
+          <input type="text" name="grievance_meeting[outcome]" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5">
+        </div>
+        <button type="submit" class="bg-slate-700 text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-slate-800">Add Meeting</button>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-6 text-sm">
+    <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+      <h2 class="font-bold text-gray-800 text-xs uppercase mb-3">Actions Taken</h2>
+      <% if @actions.any? %>
+        <ul class="divide-y divide-gray-100 text-xs">
+          <% @actions.each do |a| %>
+            <li class="py-2"><strong><%= a.action_type.humanize %></strong> from <%= a.effective_from %><% if a.effective_to %> to <%= a.effective_to %><% end %></li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-xs text-gray-500">No actions recorded yet.</p>
+      <% end %>
+    </div>
+
+    <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+      <h2 class="font-bold text-gray-800 text-xs uppercase mb-3">Meetings</h2>
+      <% if @meetings.any? %>
+        <ul class="divide-y divide-gray-100 text-xs">
+          <% @meetings.each do |m| %>
+            <li class="py-2"><%= m.scheduled_at.strftime("%d %b %Y %H:%M") %><% if m.attendees %> · <%= m.attendees %><% end %><% if m.outcome %> · <strong><%= m.outcome %></strong><% end %></li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-xs text-gray-500">No meetings recorded yet.</p>
+      <% end %>
+    </div>
+  </div>
+</div>

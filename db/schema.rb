@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_183002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_192409) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -149,6 +149,40 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_183002) do
     t.index ["status"], name: "index_disbursement_lines_on_status"
   end
 
+  create_table "disciplinary_actions", force: :cascade do |t|
+    t.bigint "disciplinary_case_id", null: false
+    t.string "action_type", null: false
+    t.date "effective_from", null: false
+    t.date "effective_to"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["disciplinary_case_id"], name: "index_disciplinary_actions_on_disciplinary_case_id"
+  end
+
+  create_table "disciplinary_cases", force: :cascade do |t|
+    t.bigint "employee_id", null: false
+    t.string "case_type", default: "disciplinary", null: false
+    t.string "category", default: "misconduct", null: false
+    t.string "employment_code_section"
+    t.text "description", null: false
+    t.date "incident_date"
+    t.datetime "reported_at", null: false
+    t.string "status", default: "reported", null: false
+    t.string "severity"
+    t.datetime "decided_at"
+    t.text "decision"
+    t.date "appeal_deadline"
+    t.text "appeal_decision"
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["case_type"], name: "index_disciplinary_cases_on_case_type"
+    t.index ["employee_id", "status"], name: "index_disciplinary_cases_on_employee_id_and_status"
+    t.index ["employee_id"], name: "index_disciplinary_cases_on_employee_id"
+    t.index ["status"], name: "index_disciplinary_cases_on_status"
+  end
+
   create_table "employees", force: :cascade do |t|
     t.string "first_name", null: false
     t.string "last_name", null: false
@@ -210,6 +244,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_183002) do
     t.index ["whatsapp_number"], name: "index_employees_on_whatsapp_number"
   end
 
+  create_table "grievance_meetings", force: :cascade do |t|
+    t.bigint "disciplinary_case_id", null: false
+    t.datetime "scheduled_at", null: false
+    t.string "attendees"
+    t.text "notes"
+    t.string "outcome"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["disciplinary_case_id"], name: "index_grievance_meetings_on_disciplinary_case_id"
+    t.index ["scheduled_at"], name: "index_grievance_meetings_on_scheduled_at"
+  end
+
+  create_table "intercompany_allocations", force: :cascade do |t|
+    t.bigint "parent_tenant_id", null: false
+    t.bigint "subsidiary_tenant_id", null: false
+    t.integer "period_year", null: false
+    t.integer "period_month", null: false
+    t.string "service_description", null: false
+    t.string "basis", default: "flat", null: false
+    t.decimal "amount", precision: 15, scale: 2, null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["parent_tenant_id", "period_year", "period_month"], name: "idx_intercompany_period"
+    t.index ["subsidiary_tenant_id"], name: "index_intercompany_allocations_on_subsidiary_tenant_id"
+  end
+
   create_table "interviews", force: :cascade do |t|
     t.bigint "candidate_id", null: false
     t.datetime "scheduled_at", null: false
@@ -268,6 +329,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_183002) do
     t.index ["start_date"], name: "index_leave_requests_on_start_date"
   end
 
+  create_table "onboarding_checklists", force: :cascade do |t|
+    t.bigint "employee_id", null: false
+    t.date "hire_date", null: false
+    t.date "probation_end_date"
+    t.string "status", default: "in_progress", null: false
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["employee_id"], name: "index_onboarding_checklists_on_employee_id", unique: true
+    t.index ["status"], name: "index_onboarding_checklists_on_status"
+  end
+
+  create_table "onboarding_tasks", force: :cascade do |t|
+    t.bigint "onboarding_checklist_id", null: false
+    t.string "category", default: "hr", null: false
+    t.string "title", null: false
+    t.text "description"
+    t.string "assigned_to_role"
+    t.date "due_date"
+    t.datetime "completed_at"
+    t.bigint "completed_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["onboarding_checklist_id", "completed_at"], name: "idx_onboarding_pending"
+    t.index ["onboarding_checklist_id"], name: "index_onboarding_tasks_on_onboarding_checklist_id"
+  end
+
   create_table "paye_bands", force: :cascade do |t|
     t.integer "band_order", null: false
     t.decimal "lower_bound", precision: 12, scale: 2, null: false
@@ -324,6 +412,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_183002) do
     t.boolean "auto_attendance_overtime", default: true, null: false
     t.integer "bank_change_cooling_days", default: 7, null: false
     t.boolean "skip_public_holidays_for_leave", default: true, null: false
+    t.decimal "sdl_training_budget_pct", precision: 5, scale: 2, default: "20.0", null: false
   end
 
   create_table "payslips", force: :cascade do |t|
@@ -446,8 +535,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_183002) do
     t.text "whatsapp_access_token"
     t.string "whatsapp_verify_token"
     t.boolean "whatsapp_enabled", default: false, null: false
+    t.bigint "parent_tenant_id"
+    t.index ["parent_tenant_id"], name: "index_tenants_on_parent_tenant_id"
     t.index ["subdomain"], name: "index_tenants_on_subdomain", unique: true
     t.index ["tpin"], name: "index_tenants_on_tpin"
+  end
+
+  create_table "training_records", force: :cascade do |t|
+    t.bigint "employee_id", null: false
+    t.string "title", null: false
+    t.string "provider"
+    t.string "category", default: "technical", null: false
+    t.date "start_date", null: false
+    t.date "end_date"
+    t.decimal "hours", precision: 6, scale: 2
+    t.decimal "cost", precision: 12, scale: 2
+    t.string "status", default: "planned", null: false
+    t.string "certificate_ref"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category"], name: "index_training_records_on_category"
+    t.index ["employee_id", "start_date"], name: "index_training_records_on_employee_id_and_start_date"
+    t.index ["employee_id"], name: "index_training_records_on_employee_id"
+    t.index ["status"], name: "index_training_records_on_status"
   end
 
   create_table "users", force: :cascade do |t|
@@ -516,12 +627,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_183002) do
   add_foreign_key "disbursement_batches", "payroll_runs"
   add_foreign_key "disbursement_lines", "disbursement_batches"
   add_foreign_key "disbursement_lines", "payslips"
+  add_foreign_key "disciplinary_actions", "disciplinary_cases"
+  add_foreign_key "disciplinary_cases", "employees"
+  add_foreign_key "grievance_meetings", "disciplinary_cases"
   add_foreign_key "interviews", "candidates"
   add_foreign_key "leave_requests", "employees"
+  add_foreign_key "onboarding_checklists", "employees"
+  add_foreign_key "onboarding_tasks", "onboarding_checklists"
   add_foreign_key "payslips", "employees"
   add_foreign_key "payslips", "payroll_runs"
   add_foreign_key "profile_change_requests", "employees"
   add_foreign_key "statutory_filings", "payroll_runs"
+  add_foreign_key "training_records", "employees"
   add_foreign_key "users", "tenants"
   add_foreign_key "whatsapp_messages", "employees"
   add_foreign_key "whatsapp_messages", "whatsapp_sessions"
