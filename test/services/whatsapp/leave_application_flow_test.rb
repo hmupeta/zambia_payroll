@@ -30,6 +30,11 @@ class Whatsapp::LeaveApplicationFlowTest < ActiveSupport::TestCase
     @tenant.destroy rescue nil
   end
 
+  # Helper: run any block of queries inside the tenant's schema.
+  def in_tenant(&block)
+    Apartment::Tenant.switch(@tenant.subdomain, &block)
+  end
+
   def send_message(body)
     payload = {
       "entry" => [{
@@ -41,41 +46,50 @@ class Whatsapp::LeaveApplicationFlowTest < ActiveSupport::TestCase
         }]
       }]
     }
-    Apartment::Tenant.switch(@tenant.subdomain) do
-      Whatsapp::InboundProcessor.call(tenant: @tenant, payload: payload)
-    end
+    in_tenant { Whatsapp::InboundProcessor.call(tenant: @tenant, payload: payload) }
+  end
+
+  # Read helpers — every DB touch goes through in_tenant.
+  def session_state
+    in_tenant { @session.reload.state }
+  end
+
+  def last_out_message_body
+    in_tenant { WhatsappMessage.where(direction: "out").order(:id).last&.body }
+  end
+
+  def employee_leave_requests
+    in_tenant { Employee.find(@emp.id).leave_requests.order(:id).to_a }
   end
 
   test "full flow: APPLY LEAVE → type → dates → reason → YES creates request" do
     r1 = send_message("APPLY LEAVE")
     assert r1.replied
-    out1 = WhatsappMessage.where(direction: "out").last
-    assert_match(/Apply for Leave/, out1.body)
-    assert_equal "leave_apply_type", @session.reload.state
+    assert_match(/Apply for Leave/, last_out_message_body.to_s)
+    assert_equal "leave_apply_type", session_state
 
     r2 = send_message("1")
     assert r2.replied
-    assert_equal "leave_apply_start", @session.reload.state
+    assert_equal "leave_apply_start", session_state
 
     r3 = send_message("2099-12-21")
     assert r3.replied
-    assert_equal "leave_apply_end", @session.reload.state
+    assert_equal "leave_apply_end", session_state
 
     r4 = send_message("2099-12-23")
     assert r4.replied
-    assert_equal "leave_apply_reason", @session.reload.state
+    assert_equal "leave_apply_reason", session_state
 
     r5 = send_message("Family visit")
     assert r5.replied
-    assert_equal "leave_apply_confirm", @session.reload.state
-    out5 = WhatsappMessage.where(direction: "out").last
-    assert_match(/working day/, out5.body)
+    assert_equal "leave_apply_confirm", session_state
+    assert_match(/working day/, last_out_message_body.to_s)
 
     r6 = send_message("YES")
     assert r6.replied
-    assert_equal "idle", @session.reload.state
+    assert_equal "idle", session_state
 
-    lr = @emp.leave_requests.last
+    lr = employee_leave_requests.last
     assert_not_nil lr
     assert_equal "annual", lr.leave_type
     assert_equal Date.new(2099, 12, 21), lr.start_date
@@ -85,33 +99,30 @@ class Whatsapp::LeaveApplicationFlowTest < ActiveSupport::TestCase
 
   test "CANCEL at any step aborts flow and resets state" do
     send_message("APPLY LEAVE")
-    assert_equal "leave_apply_type", @session.reload.state
+    assert_equal "leave_apply_type", session_state
 
     r = send_message("CANCEL")
     assert r.replied
-    assert_equal "idle", @session.reload.state
-    out = WhatsappMessage.where(direction: "out").last
-    assert_match(/cancelled/i, out.body)
-    assert_equal 0, @emp.leave_requests.count
+    assert_equal "idle", session_state
+    assert_match(/cancelled/i, last_out_message_body.to_s)
+    assert_equal 0, employee_leave_requests.count
   end
 
   test "OTHER command mid-flow exits flow and runs command" do
     send_message("APPLY LEAVE")
-    assert_equal "leave_apply_type", @session.reload.state
+    assert_equal "leave_apply_type", session_state
 
     r = send_message("BALANCE")
     assert r.replied
-    assert_equal "idle", @session.reload.state
-    out = WhatsappMessage.where(direction: "out").last
-    assert_match(/Annual leave balance/, out.body)
+    assert_equal "idle", session_state
+    assert_match(/Annual leave balance/, last_out_message_body.to_s)
   end
 
   test "invalid input re-prompts without changing state" do
     send_message("APPLY LEAVE")
     r = send_message("nonsense")
     assert r.replied
-    assert_equal "leave_apply_type", @session.reload.state
-    out = WhatsappMessage.where(direction: "out").last
-    assert_match(/Unknown type/, out.body)
+    assert_equal "leave_apply_type", session_state
+    assert_match(/Unknown type/, last_out_message_body.to_s)
   end
 end

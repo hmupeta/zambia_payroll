@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_174328) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_183002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -198,6 +198,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_174328) do
     t.string "payment_method", default: "bank", null: false
     t.string "mobile_money_provider"
     t.string "mobile_money_number"
+    t.string "whatsapp_number"
+    t.boolean "whatsapp_verified", default: false, null: false
     t.index ["email_address"], name: "index_employees_on_email_address", unique: true
     t.index ["line_manager_id"], name: "index_employees_on_line_manager_id"
     t.index ["napsa_number"], name: "index_employees_on_napsa_number"
@@ -205,6 +207,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_174328) do
     t.index ["status"], name: "index_employees_on_status"
     t.index ["tpin"], name: "index_employees_on_tpin"
     t.index ["user_id"], name: "index_employees_on_user_id"
+    t.index ["whatsapp_number"], name: "index_employees_on_whatsapp_number"
   end
 
   create_table "interviews", force: :cascade do |t|
@@ -438,6 +441,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_174328) do
     t.decimal "work_lng", precision: 10, scale: 6
     t.integer "work_radius_m", default: 200
     t.boolean "enforce_geofence", default: false, null: false
+    t.string "whatsapp_provider", default: "sandbox"
+    t.string "whatsapp_phone_number_id"
+    t.text "whatsapp_access_token"
+    t.string "whatsapp_verify_token"
+    t.boolean "whatsapp_enabled", default: false, null: false
     t.index ["subdomain"], name: "index_tenants_on_subdomain", unique: true
     t.index ["tpin"], name: "index_tenants_on_tpin"
   end
@@ -471,6 +479,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_174328) do
     t.index ["reference"], name: "index_webhook_events_on_reference"
   end
 
+  create_table "whatsapp_messages", force: :cascade do |t|
+    t.bigint "employee_id"
+    t.bigint "whatsapp_session_id"
+    t.string "phone_number", null: false
+    t.string "direction", null: false
+    t.text "body", null: false
+    t.string "provider", null: false
+    t.string "provider_message_id"
+    t.datetime "sent_at"
+    t.datetime "received_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["employee_id"], name: "index_whatsapp_messages_on_employee_id"
+    t.index ["phone_number"], name: "index_whatsapp_messages_on_phone_number"
+    t.index ["provider_message_id"], name: "index_whatsapp_messages_on_provider_message_id"
+    t.index ["whatsapp_session_id"], name: "index_whatsapp_messages_on_whatsapp_session_id"
+  end
+
+  create_table "whatsapp_sessions", force: :cascade do |t|
+    t.bigint "employee_id", null: false
+    t.string "phone_number", null: false
+    t.string "state", default: "idle"
+    t.jsonb "context", default: {}, null: false
+    t.datetime "last_active_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["employee_id"], name: "index_whatsapp_sessions_on_employee_id"
+    t.index ["phone_number"], name: "index_whatsapp_sessions_on_phone_number", unique: true
+  end
+
   add_foreign_key "api_tokens", "employees"
   add_foreign_key "attendance_entries", "employees"
   add_foreign_key "candidates", "job_requisitions"
@@ -485,4 +523,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_174328) do
   add_foreign_key "profile_change_requests", "employees"
   add_foreign_key "statutory_filings", "payroll_runs"
   add_foreign_key "users", "tenants"
+  add_foreign_key "whatsapp_messages", "employees"
+  add_foreign_key "whatsapp_messages", "whatsapp_sessions"
+  add_foreign_key "whatsapp_sessions", "employees"
 end
