@@ -178,6 +178,24 @@ Rails.application.routes.draw do
     resources :statutory_parameters, only: [:index, :new, :create]
     resources :paye_bands, only: [:index, :new, :create]
   end
+  resources :job_requisitions, only: [:index, :show, :new, :create, :edit, :update] do
+    member do
+      post :close
+    end
+    resources :candidates, only: [:new, :create]
+  end
+
+  resources :candidates, only: [:show] do
+    member do
+      post :advance_stage
+      post :reject
+      post :reopen
+    end
+    resources :interviews, only: [:new, :create]
+  end
+
+  resources :interviews, only: [:update]
+
   resources :attendance_reports, only: [:index] do
     collection do
       get :export

@@ -1,0 +1,69 @@
+<div class="max-w-6xl mx-auto py-8 px-4">
+  <div class="mb-4">
+    <%= link_to "← Back to Requisitions", job_requisitions_path, class: "text-sm text-indigo-600 hover:underline font-medium" %>
+  </div>
+
+  <div class="flex justify-between items-start mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800"><%= @requisition.title %></h1>
+      <p class="text-sm text-gray-500">
+        <%= @requisition.department.presence || "—" %> · <%= @requisition.location.presence || "—" %> ·
+        <%= @requisition.employment_type.humanize %>
+        <% if @requisition.salary_min || @requisition.salary_max %>
+          · ZMW <%= @requisition.salary_min %> – <%= @requisition.salary_max %>
+        <% end %>
+      </p>
+    </div>
+    <div class="flex gap-2">
+      <%= link_to "Edit", edit_job_requisition_path(@requisition), class: "border border-gray-300 bg-white text-gray-700 px-3 py-2 rounded text-xs font-medium" %>
+      <% unless @requisition.status == "closed" %>
+        <%= button_to "Close Requisition", close_job_requisition_path(@requisition), method: :post, data: { turbo_confirm: "Close this requisition?" }, class: "bg-gray-800 text-white px-3 py-2 rounded text-xs font-medium cursor-pointer" %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="bg-white p-5 rounded-lg shadow border border-gray-200 mb-6 text-sm">
+    <% if @requisition.description.present? %>
+      <h2 class="font-bold text-gray-800 text-xs uppercase mb-2">Description</h2>
+      <p class="text-gray-600 whitespace-pre-line mb-4"><%= @requisition.description %></p>
+    <% end %>
+    <% if @requisition.requirements.present? %>
+      <h2 class="font-bold text-gray-800 text-xs uppercase mb-2">Requirements</h2>
+      <p class="text-gray-600 whitespace-pre-line"><%= @requisition.requirements %></p>
+    <% end %>
+  </div>
+
+  <!-- Pipeline by stage -->
+  <div class="flex justify-between items-center mb-4">
+    <h2 class="text-lg font-bold text-gray-800">Candidate Pipeline</h2>
+    <%= link_to "+ Add Candidate", new_job_requisition_candidate_path(@requisition), class: "bg-indigo-600 text-white px-3 py-2 rounded text-xs font-medium hover:bg-indigo-700" %>
+  </div>
+
+  <% Candidate::STAGES.each do |stage| %>
+    <% list = @candidates_by_stage[stage] || [] %>
+    <% next if list.empty? && stage == "hired" %>
+    <div class="bg-white border border-gray-200 rounded-lg mb-4">
+      <div class="px-4 py-2 bg-gray-50 border-b border-gray-200 flex justify-between items-center">
+        <span class="text-xs font-bold uppercase tracking-wide
+          <%= stage == 'rejected' ? 'text-red-700' : stage == 'hired' ? 'text-green-700' : 'text-indigo-700' %>">
+          <%= stage.humanize %> (<%= list.size %>)
+        </span>
+      </div>
+      <% if list.empty? %>
+        <p class="px-4 py-3 text-xs text-gray-500">No candidates at this stage.</p>
+      <% else %>
+        <ul class="divide-y divide-gray-100">
+          <% list.each do |cand| %>
+            <li class="px-4 py-3 flex justify-between items-center">
+              <div>
+                <p class="font-medium text-gray-900 text-sm"><%= cand.full_name %></p>
+                <p class="text-xs text-gray-500"><%= cand.email.presence || "no email" %> · <%= cand.phone.presence || "no phone" %></p>
+              </div>
+              <%= link_to "Open →", candidate_path(cand), class: "text-indigo-600 hover:underline text-xs font-medium" %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </div>
+  <% end %>
+</div>

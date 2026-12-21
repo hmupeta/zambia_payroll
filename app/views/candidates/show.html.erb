@@ -1,0 +1,108 @@
+<div class="max-w-4xl mx-auto py-8 px-4">
+  <div class="mb-4">
+    <%= link_to "← Back to #{@candidate.job_requisition.title}", job_requisition_path(@candidate.job_requisition), class: "text-sm text-indigo-600 hover:underline font-medium" %>
+  </div>
+
+  <div class="flex justify-between items-start mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800"><%= @candidate.full_name %></h1>
+      <p class="text-sm text-gray-500">
+        <%= @candidate.email.presence || "—" %> · <%= @candidate.phone.presence || "—" %>
+      </p>
+      <p class="text-xs text-gray-500 mt-1">
+        Applied <%= @candidate.applied_at&.strftime("%d %b %Y") %>
+        <% if @candidate.source.present? %> · Source: <%= @candidate.source.humanize %><% end %>
+      </p>
+    </div>
+    <span class="text-xs font-semibold uppercase px-3 py-1 rounded-full
+      <%= @candidate.stage == 'hired' ? 'bg-green-100 text-green-800' : @candidate.stage == 'rejected' ? 'bg-red-100 text-red-700' : 'bg-indigo-100 text-indigo-800' %>">
+      <%= @candidate.stage.humanize %>
+    </span>
+  </div>
+
+  <!-- Stage controls -->
+  <div class="bg-white p-5 rounded-lg shadow border border-gray-200 mb-6 text-sm">
+    <h2 class="font-bold text-gray-800 text-xs uppercase mb-3">Pipeline</h2>
+    <div class="flex flex-wrap gap-2">
+      <% if @candidate.stage == "applied" %>
+        <%= button_to "Move to Screening", advance_stage_candidate_path(@candidate), method: :post, class: "bg-indigo-600 text-white px-4 py-2 rounded shadow text-xs font-medium cursor-pointer" %>
+      <% elsif @candidate.stage == "screening" %>
+        <%= button_to "Move to Interview", advance_stage_candidate_path(@candidate), method: :post, class: "bg-indigo-600 text-white px-4 py-2 rounded shadow text-xs font-medium cursor-pointer" %>
+      <% elsif @candidate.stage == "interview" %>
+        <%= button_to "Move to Offer", advance_stage_candidate_path(@candidate), method: :post, class: "bg-indigo-600 text-white px-4 py-2 rounded shadow text-xs font-medium cursor-pointer" %>
+      <% elsif @candidate.stage == "offer" %>
+        <%= button_to "Hire", advance_stage_candidate_path(@candidate), method: :post, data: { turbo_confirm: "Mark #{@candidate.full_name} as hired?" }, class: "bg-green-700 text-white px-4 py-2 rounded shadow text-xs font-medium cursor-pointer" %>
+      <% elsif @candidate.stage == "rejected" %>
+        <%= button_to "Reopen", reopen_candidate_path(@candidate), method: :post, class: "bg-amber-600 text-white px-4 py-2 rounded shadow text-xs font-medium cursor-pointer" %>
+      <% elsif @candidate.stage == "hired" %>
+        <span class="text-green-700 font-semibold text-sm">✓ Hired <%= @candidate.hired_at&.strftime("%d %b %Y") %></span>
+        <%= link_to "Create Employee Record →", new_employee_path, class: "text-indigo-600 hover:underline font-medium" %>
+      <% end %>
+
+      <% unless @candidate.terminal? %>
+        <%= form_with(url: reject_candidate_path(@candidate), method: :post, local: true, class: "inline-flex items-center gap-2") do |f| %>
+          <%= f.text_field :reason, placeholder: "Rejection reason (optional)", class: "text-xs rounded border border-gray-300 px-2 py-1.5 w-48" %>
+          <%= f.submit "Reject", class: "bg-red-600 text-white px-3 py-2 rounded shadow text-xs font-medium cursor-pointer", data: { turbo_confirm: "Reject #{@candidate.full_name}?" } %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Candidate details -->
+  <div class="bg-white p-5 rounded-lg shadow border border-gray-200 mb-6 text-sm">
+    <h2 class="font-bold text-gray-800 text-xs uppercase mb-3">Details</h2>
+    <dl class="grid grid-cols-2 gap-3 text-xs">
+      <dt class="text-gray-500">NRC</dt><dd class="text-gray-800"><%= @candidate.nrc.presence || "—" %></dd>
+      <dt class="text-gray-500">Source</dt><dd class="text-gray-800"><%= @candidate.source.presence&.humanize || "—" %></dd>
+      <dt class="text-gray-500 col-span-2">Notes</dt>
+      <dd class="text-gray-800 col-span-2"><%= @candidate.notes.presence || "—" %></dd>
+    </dl>
+  </div>
+
+  <!-- Interviews -->
+  <div class="flex justify-between items-center mb-4">
+    <h2 class="text-lg font-bold text-gray-800">Interviews</h2>
+    <%= link_to "+ Schedule Interview", new_candidate_interview_path(@candidate), class: "bg-indigo-600 text-white px-3 py-2 rounded text-xs font-medium hover:bg-indigo-700" %>
+  </div>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Scheduled</th>
+          <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Interviewer</th>
+          <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Mode</th>
+          <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Outcome</th>
+          <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Action</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @interviews.each do |intv| %>
+          <tr>
+            <td class="px-4 py-2 text-gray-800"><%= intv.scheduled_at.strftime("%a %d %b %H:%M") %></td>
+            <td class="px-4 py-2 text-gray-600"><%= intv.interviewer_name.presence || "—" %></td>
+            <td class="px-4 py-2 text-gray-600"><%= intv.mode.humanize %></td>
+            <td class="px-4 py-2">
+              <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded
+                <%= intv.outcome == 'passed' ? 'bg-green-100 text-green-800' : intv.outcome == 'failed' || intv.outcome == 'no_show' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800' %>">
+                <%= intv.outcome.humanize %>
+              </span>
+            </td>
+            <td class="px-4 py-2 text-right space-x-2">
+              <% if intv.outcome == "pending" %>
+                <%= button_to "Pass", interview_path(intv), method: :patch, params: { outcome: "passed" }, class: "text-xs text-green-700 hover:underline font-medium cursor-pointer bg-transparent border-0 p-0" %>
+                <%= button_to "Fail", interview_path(intv), method: :patch, params: { outcome: "failed" }, class: "text-xs text-red-700 hover:underline font-medium cursor-pointer bg-transparent border-0 p-0" %>
+                <%= button_to "No Show", interview_path(intv), method: :patch, params: { outcome: "no_show" }, class: "text-xs text-gray-600 hover:underline font-medium cursor-pointer bg-transparent border-0 p-0" %>
+              <% else %>
+                <span class="text-xs text-gray-400">Recorded</span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+        <% if @interviews.empty? %>
+          <tr><td colspan="5" class="px-4 py-6 text-center text-gray-500 text-sm">No interviews scheduled.</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

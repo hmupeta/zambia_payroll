@@ -9,6 +9,7 @@ module Payroll
     BORDER_CLR = "CBD5E1".freeze
     TEXT_DARK  = "1E293B".freeze
     TEXT_MUTED = "475569".freeze
+    YTD_COLOR  = "64748B".freeze
     NOTE_BG    = "FFF8E1".freeze
     NOTE_BDR   = "F3E5AB".freeze
     NOTE_TEXT  = "5C4B1B".freeze
@@ -23,6 +24,7 @@ module Payroll
       @tenant   = tenant
       @run      = payslip.payroll_run
       @trace    = payslip.trace || {}
+      @ytd      = Payroll::YearToDateTotals.call(payslip)
     end
 
     def call
@@ -35,9 +37,10 @@ module Payroll
 
         # 2. Title
         pdf.text "PAYSLIP for #{period_title}", size: 16, style: :bold, color: NAVY
+        pdf.text "Year-to-Date: #{@run.period_year} (through #{period_title})", size: 9, color: TEXT_MUTED
         pdf.move_down 10
 
-        # 3. Employee info grid (full width)
+        # 3. Employee info grid
         pdf.table(employee_info_rows,
                   width: pdf.bounds.width,
                   cell_style: {
@@ -54,16 +57,20 @@ module Payroll
 
         pdf.move_down 14
         table_width = 445
+        col_widths = [245, 100, 100]
 
         # 4. Earnings table
         pdf.table(earnings_rows,
                   width: table_width,
                   position: :center,
+                  column_widths: col_widths,
                   cell_style: basic_cell_style) do
           row(0).background_color = HEADER_BG
           row(0).font_style = :bold
           row(-1).font_style = :bold
           columns(1).align = :right
+          columns(2).align = :right
+          columns(2).text_color = YTD_COLOR
         end
 
         pdf.move_down 10
@@ -72,16 +79,19 @@ module Payroll
         pdf.table(deductions_rows,
                   width: table_width,
                   position: :center,
+                  column_widths: col_widths,
                   cell_style: basic_cell_style) do
           row(0).background_color = HEADER_BG
           row(0).font_style = :bold
           row(-1).font_style = :bold
           columns(1).align = :right
+          columns(2).align = :right
+          columns(2).text_color = YTD_COLOR
         end
 
         pdf.move_down 12
 
-        # 6. NET PAY dark banner
+        # 6. NET PAY banner
         pdf.table([["NET PAY", k_money(@payslip.net_pay)]],
                   width: table_width,
                   position: :center,
@@ -96,16 +106,23 @@ module Payroll
           columns(1).align = :right
         end
 
+        pdf.move_down 4
+        pdf.text "Year-to-Date Net Pay (through #{period_title}): #{k_money(@ytd[:net_pay])}",
+                 size: 8.5, color: TEXT_MUTED, align: :right
+
         pdf.move_down 12
 
         # 7. Employer contributions table
         pdf.table(employer_rows,
                   width: table_width,
                   position: :center,
+                  column_widths: col_widths,
                   cell_style: basic_cell_style) do
           row(0).background_color = HEADER_BG
           row(0).font_style = :bold
           columns(1).align = :right
+          columns(2).align = :right
+          columns(2).text_color = YTD_COLOR
         end
 
         pdf.move_down 14
@@ -179,27 +196,27 @@ module Payroll
     end
 
     def earnings_rows
-      rows = [["Earnings", "Amount"]]
+      rows = [["Earnings", "This Period", "YTD"]]
 
-      basic = @payslip.basic_salary.to_d
-      housing = @employee.housing_allowance.to_d
-      transport = @employee.transport_allowance.to_d
-      other = @employee.other_allowances.to_d
-      overtime = @employee.overtime.to_d
-      bonus = @employee.bonus.to_d
+      basic     = @payslip.basic_salary.to_d
+      housing   = @payslip.housing_allowance.to_d
+      transport = @payslip.transport_allowance.to_d
+      other     = @payslip.other_allowances.to_d
+      overtime  = @payslip.overtime.to_d
+      bonus     = @payslip.bonus.to_d
+
+      rows << ["Basic salary", k_money(basic), k_money(@ytd[:basic_salary])]
+      rows << ["Housing allowance", k_money(housing), k_money(@ytd[:housing_allowance])] if housing != 0 || @ytd[:housing_allowance] > 0
+      rows << ["Transport allowance", k_money(transport), k_money(@ytd[:transport_allowance])] if transport != 0 || @ytd[:transport_allowance] > 0
+      rows << ["Other allowances", k_money(other), k_money(@ytd[:other_allowances])] if other != 0 || @ytd[:other_allowances] > 0
+      rows << ["Overtime", k_money(overtime), k_money(@ytd[:overtime])] if overtime != 0 || @ytd[:overtime] > 0
+      rows << ["Bonus", k_money(bonus), k_money(@ytd[:bonus])] if bonus != 0 || @ytd[:bonus] > 0
 
       known_sum = basic + housing + transport + other + overtime + bonus
       residual = @payslip.gross_pay.to_d - known_sum
+      rows << ["Other earnings (snapshot diff)", k_money(residual), k_money(0)] if residual.abs > BigDecimal("0.01")
 
-      rows << ["Basic salary", k_money(basic)]
-      rows << ["Housing allowance", k_money(housing)] if housing != 0
-      rows << ["Transport allowance", k_money(transport)] if transport != 0
-      rows << ["Other allowances", k_money(other)] if other != 0
-      rows << ["Overtime", k_money(overtime)] if overtime != 0
-      rows << ["Bonus", k_money(bonus)] if bonus != 0
-      rows << ["Other earnings (snapshot diff)", k_money(residual)] if residual.abs > BigDecimal("0.01")
-      rows << ["Gross pay", k_money(@payslip.gross_pay)]
-
+      rows << ["Gross pay", k_money(@payslip.gross_pay), k_money(@ytd[:gross_pay])]
       rows
     end
 
@@ -208,23 +225,26 @@ module Payroll
       napsa_label = "NAPSA 5% (capped at K#{number_delimited(ceiling)})"
 
       total_deductions = @payslip.napsa_employee.to_d + @payslip.nhima_employee.to_d + @payslip.paye.to_d
+      ytd_total = @ytd[:napsa_employee] + @ytd[:nhima_employee] + @ytd[:paye]
 
       [
-        ["Deductions (employee)", "Amount"],
-        [napsa_label,             k_money(@payslip.napsa_employee)],
-        ["NHIMA 1%",              k_money(@payslip.nhima_employee)],
-        ["PAYE (progressive bands)", k_money(@payslip.paye)],
-        ["Total deductions",      k_money(total_deductions)]
+        ["Deductions (employee)", "This Period", "YTD"],
+        [napsa_label,             k_money(@payslip.napsa_employee), k_money(@ytd[:napsa_employee])],
+        ["NHIMA 1%",              k_money(@payslip.nhima_employee), k_money(@ytd[:nhima_employee])],
+        ["PAYE (progressive bands)", k_money(@payslip.paye), k_money(@ytd[:paye])],
+        ["Total deductions",      k_money(total_deductions), k_money(ytd_total)]
       ]
     end
 
     def employer_rows
-      [
-        ["Employer contributions (not deducted from pay)", "Amount"],
-        ["NAPSA employer 5% (capped)", k_money(@payslip.napsa_employer)],
-        ["NHIMA employer 1%",          k_money(@payslip.nhima_employer)],
-        ["Skills Development Levy 0.5%", k_money(@payslip.sdl_employer)]
-      ]
+      rows = [["Employer contributions", "This Period", "YTD"]]
+      rows << ["NAPSA employer (5% capped)", k_money(@payslip.napsa_employer), k_money(@ytd[:napsa_employer])]
+      rows << ["NHIMA employer (1%)",          k_money(@payslip.nhima_employer), k_money(@ytd[:nhima_employer])]
+      rows << ["Skills Development Levy (0.5%)", k_money(@payslip.sdl_employer), k_money(@ytd[:sdl_employer])]
+      if @payslip.respond_to?(:wc_employer) && (@payslip.wc_employer.to_d > 0 || @ytd[:wc_employer] > 0)
+        rows << ["WCFCB employer", k_money(@payslip.wc_employer), k_money(@ytd[:wc_employer])]
+      end
+      rows
     end
 
     def footer_note_text

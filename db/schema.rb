@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_053824) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_174328) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -65,6 +65,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_053824) do
     t.index ["occurred_at"], name: "index_audit_events_on_occurred_at"
     t.index ["subject_type", "subject_id"], name: "index_audit_events_on_subject_type_and_subject_id"
     t.index ["user_id"], name: "index_audit_events_on_user_id"
+  end
+
+  create_table "candidates", force: :cascade do |t|
+    t.bigint "job_requisition_id", null: false
+    t.string "first_name", null: false
+    t.string "last_name", null: false
+    t.string "email"
+    t.string "phone"
+    t.string "nrc"
+    t.string "stage", default: "applied", null: false
+    t.string "source"
+    t.text "notes"
+    t.datetime "applied_at"
+    t.datetime "rejected_at"
+    t.datetime "hired_at"
+    t.text "rejected_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["job_requisition_id", "stage"], name: "index_candidates_on_job_requisition_id_and_stage"
+    t.index ["job_requisition_id"], name: "index_candidates_on_job_requisition_id"
+    t.index ["stage"], name: "index_candidates_on_stage"
   end
 
   create_table "dependants", force: :cascade do |t|
@@ -186,6 +207,41 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_053824) do
     t.index ["user_id"], name: "index_employees_on_user_id"
   end
 
+  create_table "interviews", force: :cascade do |t|
+    t.bigint "candidate_id", null: false
+    t.datetime "scheduled_at", null: false
+    t.integer "duration_minutes", default: 60, null: false
+    t.string "interviewer_name"
+    t.string "mode", default: "in_person", null: false
+    t.text "notes"
+    t.string "outcome", default: "pending", null: false
+    t.datetime "conducted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["candidate_id"], name: "index_interviews_on_candidate_id"
+    t.index ["outcome"], name: "index_interviews_on_outcome"
+    t.index ["scheduled_at"], name: "index_interviews_on_scheduled_at"
+  end
+
+  create_table "job_requisitions", force: :cascade do |t|
+    t.string "title", null: false
+    t.string "department"
+    t.string "location"
+    t.string "employment_type", default: "permanent", null: false
+    t.decimal "salary_min", precision: 12, scale: 2
+    t.decimal "salary_max", precision: 12, scale: 2
+    t.text "description"
+    t.text "requirements"
+    t.string "status", default: "open", null: false
+    t.date "opened_at", null: false
+    t.date "closed_at"
+    t.bigint "hired_candidate_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["opened_at"], name: "index_job_requisitions_on_opened_at"
+    t.index ["status"], name: "index_job_requisitions_on_status"
+  end
+
   create_table "leave_requests", force: :cascade do |t|
     t.bigint "employee_id", null: false
     t.string "leave_type", default: "annual", null: false
@@ -288,6 +344,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_053824) do
     t.datetime "updated_at", null: false
     t.decimal "wc_employer", precision: 12, scale: 2, default: "0.0"
     t.decimal "overtime", precision: 12, scale: 2, default: "0.0", null: false
+    t.decimal "housing_allowance", precision: 12, scale: 2, default: "0.0", null: false
+    t.decimal "transport_allowance", precision: 12, scale: 2, default: "0.0", null: false
+    t.decimal "other_allowances", precision: 12, scale: 2, default: "0.0", null: false
+    t.decimal "bonus", precision: 12, scale: 2, default: "0.0", null: false
     t.index ["employee_id"], name: "index_payslips_on_employee_id"
     t.index ["payroll_run_id", "employee_id"], name: "index_payslips_on_payroll_run_id_and_employee_id", unique: true
     t.index ["payroll_run_id"], name: "index_payslips_on_payroll_run_id"
@@ -413,10 +473,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_053824) do
 
   add_foreign_key "api_tokens", "employees"
   add_foreign_key "attendance_entries", "employees"
+  add_foreign_key "candidates", "job_requisitions"
   add_foreign_key "dependants", "employees"
   add_foreign_key "disbursement_batches", "payroll_runs"
   add_foreign_key "disbursement_lines", "disbursement_batches"
   add_foreign_key "disbursement_lines", "payslips"
+  add_foreign_key "interviews", "candidates"
   add_foreign_key "leave_requests", "employees"
   add_foreign_key "payslips", "employees"
   add_foreign_key "payslips", "payroll_runs"

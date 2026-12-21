@@ -1,0 +1,50 @@
+<div class="max-w-xl mx-auto py-8 px-4">
+  <div class="mb-4">
+    <%= link_to "← Back to #{@requisition.title}", job_requisition_path(@requisition), class: "text-sm text-indigo-600 hover:underline font-medium" %>
+  </div>
+  <h1 class="text-2xl font-bold text-gray-800 mb-6">Add Candidate</h1>
+
+  <%= form_with(model: [@requisition, @candidate], url: job_requisition_candidates_path(@requisition), local: true, class: "bg-white p-6 rounded-lg shadow border border-gray-200 space-y-4 text-sm") do |f| %>
+    <% if @candidate.errors.any? %>
+      <div class="bg-red-50 border border-red-400 text-red-800 p-3 rounded text-xs">
+        <%= @candidate.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <%= f.label :first_name, class: "block font-medium text-gray-700" %>
+        <%= f.text_field :first_name, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <div>
+        <%= f.label :last_name, class: "block font-medium text-gray-700" %>
+        <%= f.text_field :last_name, required: true, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <div>
+        <%= f.label :email, class: "block font-medium text-gray-700" %>
+        <%= f.email_field :email, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <div>
+        <%= f.label :phone, class: "block font-medium text-gray-700" %>
+        <%= f.text_field :phone, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <div>
+        <%= f.label :nrc, class: "block font-medium text-gray-700" %>
+        <%= f.text_field :nrc, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <div>
+        <%= f.label :source, class: "block font-medium text-gray-700" %>
+        <%= f.select :source, Candidate::SOURCES.map { |s| [s.humanize, s] }, { include_blank: true }, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+      <div class="col-span-2">
+        <%= f.label :notes, class: "block font-medium text-gray-700" %>
+        <%= f.text_area :notes, rows: 3, class: "mt-1 w-full rounded border border-gray-300 px-3 py-2" %>
+      </div>
+    </div>
+
+    <div class="pt-2">
+      <%= f.submit "Add Candidate", class: "bg-indigo-600 text-white px-5 py-2 rounded shadow font-medium hover:bg-indigo-700 cursor-pointer" %>
+      <%= link_to "Cancel", job_requisition_path(@requisition), class: "ml-3 text-gray-600 hover:underline" %>
+    </div>
+  <% end %>
+</div>

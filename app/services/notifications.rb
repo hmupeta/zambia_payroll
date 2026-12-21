@@ -78,19 +78,26 @@ module Notifications
   def self.dispatch_leave_decided(lr)
     emp = lr.employee
     tenant = Tenant.find_by(subdomain: Apartment::Tenant.current)
-    return unless tenant && emp.email_address.present?
+    return unless tenant
 
-    NotificationMailer.notify(
-      to: emp.email_address,
-      subject: "[#{tenant.name}] Leave #{lr.status}",
-      title: "Your leave request was #{lr.status}",
-      lines: [
-        "#{lr.leave_type.humanize} leave #{lr.start_date} → #{lr.end_date} (#{lr.days} day#{lr.days == 1 ? '' : 's'}).",
-        lr.decision_note.present? ? "Note: #{lr.decision_note}" : ""
-      ].reject(&:blank?),
-      link_text: "View Request",
-      link_url: tenant_url(tenant, "/my/leave_requests/#{lr.id}")
-    ).deliver_now
+    if emp.email_address.present?
+      NotificationMailer.notify(
+        to: emp.email_address,
+        subject: "[#{tenant.name}] Leave #{lr.status}",
+        title: "Your leave request was #{lr.status}",
+        lines: [
+          "#{lr.leave_type.humanize} leave #{lr.start_date} → #{lr.end_date} (#{lr.days} day#{lr.days == 1 ? '' : 's'}).",
+          lr.decision_note.present? ? "Note: #{lr.decision_note}" : ""
+        ].reject(&:blank?),
+        link_text: "View Request",
+        link_url: tenant_url(tenant, "/my/leave_requests/#{lr.id}")
+      ).deliver_now
+    end
+
+    # WhatsApp decision notification (if employee has verified number + tenant enabled)
+    wa_body = "Your #{lr.leave_type.humanize.downcase} leave for #{lr.start_date} → #{lr.end_date} was #{lr.status}."
+    wa_body += " Note: #{lr.decision_note}" if lr.decision_note.present?
+    send_whatsapp(emp, wa_body, tenant)
   end
 
   def self.dispatch_profile_change_submitted(cr)
