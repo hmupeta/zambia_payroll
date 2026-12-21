@@ -199,6 +199,12 @@
                 <span>Attendance</span>
               <% end %>
             </li>
+            <li>
+              <%= link_to job_requisitions_path, class: nav_active?(:job_requisitions) ? active_cls : inactive_cls do %>
+                <%= nav_icon :users %>
+                <span>Recruitment</span>
+              <% end %>
+            </li>
           </ul>
         </div>
 
