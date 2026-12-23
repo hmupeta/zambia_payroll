@@ -21,9 +21,16 @@ class ApplicationController < ActionController::Base
   end
 
   def apex_root_url
-    if request.subdomain.present? && request.subdomain != "www"
-      apex_host = request.host.sub(/\A#{Regexp.escape(request.subdomain)}\./, "")
-      "#{request.protocol}#{apex_host}#{request.port_string}/"
+    # Only strip the subdomain if it matches an actual Tenant AND subdomain
+    # mode is enabled. On Render's onrender.com host, "zambia-payroll" is the
+    # service name (Rails treats it as a subdomain), NOT a tenant — so
+    # stripping it leaves "onrender.com". Fall back to relative root_path,
+    # which always stays on the current host.
+    if TenantUrl.use_subdomains? &&
+       request.subdomain.present? &&
+       request.subdomain != "www" &&
+       Tenant.exists?(subdomain: request.subdomain)
+      TenantUrl.apex("/")
     else
       root_path
     end
